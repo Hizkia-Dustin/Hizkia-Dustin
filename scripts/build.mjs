@@ -291,6 +291,34 @@ ${mono("↗", W - x, base - 2, { size: 14, fill: t.ink, spacing: 0, anchor: "end
   return svg(W, H, t, body);
 }
 
+/* ---------- Banner LinkedIn 1584×396 ----------
+   Foto profil menutup pojok kiri bawah di desktop, dan app mobile memotong sisi kiri-kanan,
+   jadi semua teks duduk di kolom kanan dan tengah-atas. */
+function linkedinBanner(t) {
+  const W = 1584;
+  const H = 396;
+  const R = W - 96;
+  const word = "CREATIVE";
+  const tail = "developer.";
+  const size = 104;
+  const base = 120 + capHeight(bagke, size);
+  const tailSize = size * 0.98;
+  const wordW = width(bagke, word, size);
+  const tailW = width(serifItalic, tail, tailSize);
+  const startX = R - (wordW + 24 + tailW);
+  const ebText = "HIZKIA DUSTIN SITEPU";
+  const body = `
+${t.stars ? stars(W, H, 120, 11) : ""}
+${mono(ebText, startX, 92, { fill: t.accent, spacing: 2.8 })}
+<line x1="${r2(startX + monoWidth(ebText, 13, 2.8) + 10)}" y1="87.5" x2="${r2(startX + monoWidth(ebText, 13, 2.8) + 74)}" y2="87.5" stroke="${t.accent}"/>
+<path d="${textPath(bagke, word, startX, base, size)}" fill="${t.ink}"/>
+<path d="${textPath(serifItalic, tail, startX + wordW + 24, base, tailSize)}" fill="${t.accent}"/>
+<line x1="${r2(startX)}" y1="${r2(base + 38)}" x2="${R}" y2="${r2(base + 38)}" stroke="${t.line}"/>
+${mono("Web 3D / Computer vision / WebGIS / Motion", startX, base + 72, { fill: t.ink, spacing: 1.6, size: 15 })}
+${mono("hizkia-sitepu.vercel.app ↗", R, base + 72, { fill: t.accent, spacing: 1.6, size: 15, anchor: "end" })}`;
+  return svg(W, H, t, body);
+}
+
 /* ---------- Data (dari src/data/projects.mjs porto) ---------- */
 const projects = [
   {
@@ -364,4 +392,6 @@ for (const [mode, t] of Object.entries(THEMES)) {
   out("contact", sectionHead(t, { marker: "03 — CONTACT", word: "CONTACT", tail: "me.", note: "Usually replies fast" }));
   for (const c of channels) out(`channel-${c.index}`, channel(t, c));
 }
+mkdirSync("brand", { recursive: true });
+for (const [mode, t] of Object.entries(THEMES)) writeFileSync(`brand/linkedin-banner-${mode}.svg`, linkedinBanner(t));
 console.log("assets written");
