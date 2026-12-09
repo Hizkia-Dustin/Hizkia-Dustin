@@ -1,9 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1584" height="396" viewBox="0 0 1584 396" role="img">
 <defs>
-<radialGradient id="wash" cx="18%" cy="0%" r="75%"><stop offset="0" stop-color="#fff4ea" stop-opacity="0.35"/><stop offset="1" stop-color="#fff4ea" stop-opacity="0"/></radialGradient>
+<radialGradient id="wash" cx="18%" cy="0%" r="75%"><stop offset="0" stop-color="#fff4ea" stop-opacity="0.3"/><stop offset="1" stop-color="#fff4ea" stop-opacity="0"/></radialGradient>
 
 </defs>
-
+<style>
+.rl{animation:rdraw 1.6s cubic-bezier(.22,1,.36,1) both}
+.dust{animation:drift linear infinite}
+.ex{animation:exIn .45s ease both}
+.glow{animation:glow 5s ease-in-out infinite}
+@keyframes rdraw{from{stroke-dasharray:0 1}to{stroke-dasharray:1 0}}
+@keyframes drift{0%{transform:translateY(0);opacity:0}25%{opacity:.75}100%{transform:translateY(-48px);opacity:0}}
+@keyframes exIn{from{opacity:0}}
+@keyframes glow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
 <rect width="1584" height="396" fill="#cfc5b8"/>
 <rect width="1584" height="396" fill="url(#wash)"/>
 

@@ -1,15 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="120" viewBox="0 0 300 120" role="img">
 <defs>
-<radialGradient id="wash" cx="18%" cy="0%" r="75%"><stop offset="0" stop-color="#ffd9bd" stop-opacity="0.07"/><stop offset="1" stop-color="#ffd9bd" stop-opacity="0"/></radialGradient>
-
+<radialGradient id="wash" cx="18%" cy="0%" r="75%"><stop offset="0" stop-color="#ffd9bd" stop-opacity="0.06"/><stop offset="1" stop-color="#ffd9bd" stop-opacity="0"/></radialGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160508"/><stop offset="1" stop-color="#34101a"/></linearGradient>
+<radialGradient id="pool"><stop offset="0" stop-color="#ff2d5a" stop-opacity=".22"/><stop offset="1" stop-color="#ff2d5a" stop-opacity="0"/></radialGradient>
 </defs>
-
-<rect width="300" height="120" fill="#120d0c"/>
+<style>
+.rl{animation:rdraw 1.6s cubic-bezier(.22,1,.36,1) both}
+.dust{animation:drift linear infinite}
+.ex{animation:exIn .45s ease both}
+.glow{animation:glow 5s ease-in-out infinite}
+@keyframes rdraw{from{stroke-dasharray:0 1}to{stroke-dasharray:1 0}}
+@keyframes drift{0%{transform:translateY(0);opacity:0}25%{opacity:.75}100%{transform:translateY(-48px);opacity:0}}
+@keyframes exIn{from{opacity:0}}
+@keyframes glow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="300" height="120" fill="#1f080c"/>
 <rect width="300" height="120" fill="url(#wash)"/>
 
-<text x="22" y="34" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" letter-spacing="2.4" fill="#ff2d5a" text-anchor="start" >03</text>
-<path d="M30.08 59.80L24.51 59.80L24.51 76.60L30.08 76.60ZM31.52 76.60L37.08 76.60L37.13 70.24C37.13 70 37.32 69.88 37.54 69.88C37.73 69.88 37.92 70 37.92 70.24L37.92 76.60L43.49 76.60L43.49 59.80L37.92 59.80L40.16 70.89C40.20 71.10 40.01 71.20 39.82 71.20C39.70 71.20 39.56 71.15 39.53 71.01C39.24 69.66 37.54 62.25 37.49 62.06C37.13 60.54 35.74 59.80 34.40 59.82L31.52 59.82Z" fill="#ff2d5a"/>
-<path d="M62.84 73.83C62.84 76.12 64.69 78 66.98 78L76.78 78L76.78 69.77L71.02 69.77C70.09 69.77 69.34 69.01 69.34 68.09L69.34 58.37L62.84 58.37ZM84.96 58.40L78.46 58.40L78.46 78L84.96 78ZM86.64 78L93.14 78L93.19 70.58C93.19 70.30 93.42 70.16 93.67 70.16C93.89 70.16 94.12 70.30 94.12 70.58L94.12 78L100.61 78L100.61 58.40L94.12 58.40L96.72 71.34C96.78 71.59 96.55 71.70 96.33 71.70C96.19 71.70 96.02 71.64 95.99 71.48C95.66 69.91 93.67 61.26 93.61 61.03C93.19 59.27 91.57 58.40 90 58.43L86.64 58.43ZM102.29 58.46L102.29 78L108.79 78L108.79 72.40L108.76 72.37L109.18 72.37L109.32 74.22C109.54 76.49 110.41 78 113.32 78L116.18 78L116.18 69.80C115.31 69.80 112.93 70.13 111.53 70.86L111.48 70.16C113.58 69.94 116.21 69.15 116.21 66.52L116.21 58.48L109.71 58.48C109.71 61.82 109.74 63.52 109.71 66.86C109.71 67.14 109.49 67.28 109.26 67.28C109.01 67.28 108.79 67.14 108.79 66.86L108.79 58.46ZM117.89 78L131.83 78L131.83 69.94L124.80 69.94C124.24 69.94 124.24 69.01 124.80 69.01L131.86 69.01L131.86 67.05L126.09 67.05C125.17 67.05 124.41 66.52 124.41 65.60L124.41 63.64C124.41 63.36 124.64 63.22 124.89 63.22C125.11 63.22 125.34 63.36 125.34 63.64L125.34 66.18L131.83 66.18L131.83 58.37L125.34 58.37L126.09 61.76L125.59 61.76C125.56 59.55 123.68 58.40 121.78 58.34L117.89 58.34ZM133.54 78L140.04 78L139.28 74.53L139.81 74.58C139.84 76.85 141.83 78 143.76 78C145.64 78 147.51 76.91 147.51 74.75L147.51 62.52C147.51 60.22 145.64 58.34 143.34 58.34L133.54 58.34ZM140.99 62.99L140.99 72.76C140.99 73.04 140.76 73.18 140.54 73.18C140.29 73.18 140.06 73.04 140.06 72.76L140.06 62.99ZM155.69 58.40L149.19 58.40L149.19 78L155.69 78ZM157.37 78L163.86 78L163.92 70.58C163.92 70.30 164.14 70.16 164.40 70.16C164.62 70.16 164.84 70.30 164.84 70.58L164.84 78L171.34 78L171.34 58.40L164.84 58.40L167.45 71.34C167.50 71.59 167.28 71.70 167.06 71.70C166.92 71.70 166.75 71.64 166.72 71.48C166.38 69.91 164.40 61.26 164.34 61.03C163.92 59.27 162.30 58.40 160.73 58.43L157.37 58.43Z" fill="#f3e9e2"/>
-<text x="278" y="76" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" letter-spacing="0" fill="#f3e9e2" text-anchor="end" >↗</text>
-<line x1="22" y1="96" x2="278" y2="96" stroke="rgba(243,233,226,.16)"/>
+<path d="M0 120L300 120L270 107.6L30 107.6Z" fill="url(#floor)"/>
+<path d="M0 0L300 0L270 11.6L30 11.6Z" fill="#1b070a"/>
+<path d="M0 0L0 120L30 107.6L30 11.6Z" fill="#26090f"/>
+<path d="M300 0L300 120L270 107.6L270 11.6Z" fill="#26090f"/>
+<rect x="30" y="11.6" width="240" height="96" fill="#160508"/>
+<ellipse class="glow" cx="150" cy="107.6" rx="100.8" ry="6.2" fill="url(#pool)" opacity=".8"/>
+<path class="rl" pathLength="1" style="animation-delay:0ms" d="M60 11.6L60 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:22ms" d="M90 11.6L90 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:44ms" d="M120 11.6L120 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:66ms" d="M150 11.6L150 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:88ms" d="M180 11.6L180 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:110ms" d="M210 11.6L210 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:132ms" d="M240 11.6L240 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:154ms" d="M30 59.6L270 59.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.1" stroke-width="0.7"/>
+<path class="rl" pathLength="1" style="animation-delay:0ms" d="M0 0L30 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.62" stroke-width="1.1"/>
+<path class="rl" pathLength="1" style="animation-delay:22ms" d="M300 0L270 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.62" stroke-width="1.1"/>
+<path class="rl" pathLength="1" style="animation-delay:44ms" d="M300 120L270 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.62" stroke-width="1.1"/>
+<path class="rl" pathLength="1" style="animation-delay:66ms" d="M0 120L30 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.62" stroke-width="1.1"/>
+<path class="rl" pathLength="1" style="animation-delay:88ms" d="M30 11.6L270 11.6L270 107.6L30 107.6Z" fill="none" stroke="#ff2d5a" stroke-opacity="0.62" stroke-width="1.1"/>
+<path class="rl" pathLength="1" style="animation-delay:110ms" d="M11.54 4.46L288.46 4.46L288.46 115.23L11.54 115.23Z" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:132ms" d="M21.43 8.29L278.57 8.29L278.57 111.14L21.43 111.14Z" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:154ms" d="M37.5 120L60 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:176ms" d="M37.5 0L60 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:198ms" d="M75 120L90 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:220ms" d="M75 0L90 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:242ms" d="M112.5 120L120 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:264ms" d="M112.5 0L120 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:286ms" d="M150 120L150 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:308ms" d="M150 0L150 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:330ms" d="M187.5 120L180 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:352ms" d="M187.5 0L180 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:374ms" d="M225 120L210 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:396ms" d="M225 0L210 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:418ms" d="M262.5 120L240 107.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:440ms" d="M262.5 0L240 11.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:462ms" d="M0 60L30 59.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<path class="rl" pathLength="1" style="animation-delay:484ms" d="M300 60L270 59.6" fill="none" stroke="#ff2d5a" stroke-opacity="0.26" stroke-width="0.8"/>
+<rect class="dust" style="animation-duration:12.07s;animation-delay:-7.63s" x="0.05" y="94.03" width="2.2" height="2.2" fill="#f3e9e2" opacity=".5"/><rect class="dust" style="animation-duration:12.92s;animation-delay:-3.31s" x="56.43" y="80.24" width="2.2" height="2.2" fill="#f3e9e2" opacity=".5"/><rect class="dust" style="animation-duration:6.37s;animation-delay:-5.79s" x="79.57" y="82.8" width="2.2" height="2.2" fill="#f3e9e2" opacity=".5"/><rect class="dust" style="animation-duration:6.86s;animation-delay:-0.85s" x="135.08" y="90.99" width="2.2" height="2.2" fill="#f3e9e2" opacity=".5"/>
+<text x="46" y="38" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" letter-spacing="2.4" fill="#ff2d5a" text-anchor="start" >03</text>
+<path d="M53.40 59.20L48.30 59.20L48.30 74.60L53.40 74.60ZM54.72 74.60L59.83 74.60L59.87 68.77C59.87 68.55 60.05 68.44 60.24 68.44C60.42 68.44 60.60 68.55 60.60 68.77L60.60 74.60L65.70 74.60L65.70 59.20L60.60 59.20L62.64 69.36C62.69 69.56 62.51 69.65 62.33 69.65C62.22 69.65 62.09 69.61 62.07 69.47C61.81 68.24 60.24 61.44 60.20 61.27C59.87 59.88 58.59 59.20 57.36 59.22L54.72 59.22Z" fill="#ff2d5a"/>
+<path d="M82.78 72.13C82.78 74.26 84.50 76 86.63 76L95.73 76L95.73 68.36L90.37 68.36C89.51 68.36 88.81 67.65 88.81 66.80L88.81 57.77L82.78 57.77ZM103.32 57.80L97.29 57.80L97.29 76L103.32 76ZM104.88 76L110.91 76L110.96 69.11C110.96 68.85 111.17 68.72 111.41 68.72C111.61 68.72 111.82 68.85 111.82 69.11L111.82 76L117.85 76L117.85 57.80L111.82 57.80L114.24 69.81C114.29 70.05 114.08 70.15 113.88 70.15C113.75 70.15 113.59 70.10 113.56 69.94C113.25 68.49 111.41 60.45 111.35 60.24C110.96 58.61 109.46 57.80 108 57.83L104.88 57.83ZM119.41 57.85L119.41 76L125.45 76L125.45 70.80L125.42 70.77L125.81 70.77L125.94 72.49C126.15 74.60 126.95 76 129.66 76L132.31 76L132.31 68.38C131.50 68.38 129.29 68.69 127.99 69.37L127.94 68.72C129.89 68.51 132.34 67.78 132.34 65.34L132.34 57.88L126.30 57.88C126.30 60.97 126.33 62.56 126.30 65.65C126.30 65.91 126.10 66.04 125.89 66.04C125.65 66.04 125.45 65.91 125.45 65.65L125.45 57.85ZM133.90 76L146.84 76L146.84 68.51L140.32 68.51C139.80 68.51 139.80 67.65 140.32 67.65L146.87 67.65L146.87 65.83L141.51 65.83C140.66 65.83 139.95 65.34 139.95 64.48L139.95 62.66C139.95 62.40 140.16 62.27 140.40 62.27C140.60 62.27 140.81 62.40 140.81 62.66L140.81 65.03L146.84 65.03L146.84 57.77L140.81 57.77L141.51 60.92L141.05 60.92C141.02 58.87 139.28 57.80 137.51 57.75L133.90 57.75ZM148.43 76L154.46 76L153.76 72.78L154.25 72.83C154.28 74.93 156.13 76 157.92 76C159.66 76 161.40 74.99 161.40 72.98L161.40 61.62C161.40 59.49 159.66 57.75 157.53 57.75L148.43 57.75ZM155.35 62.06L155.35 71.14C155.35 71.40 155.14 71.53 154.93 71.53C154.70 71.53 154.49 71.40 154.49 71.14L154.49 62.06ZM169.00 57.80L162.96 57.80L162.96 76L169.00 76ZM170.56 76L176.59 76L176.64 69.11C176.64 68.85 176.85 68.72 177.08 68.72C177.29 68.72 177.50 68.85 177.50 69.11L177.50 76L183.53 76L183.53 57.80L177.50 57.80L179.92 69.81C179.97 70.05 179.76 70.15 179.55 70.15C179.42 70.15 179.27 70.10 179.24 69.94C178.93 68.49 177.08 60.45 177.03 60.24C176.64 58.61 175.13 57.80 173.68 57.83L170.56 57.83Z" fill="#f3e9e2"/>
+<text x="254" y="74" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" letter-spacing="0" fill="#f3e9e2" text-anchor="end" >↗</text>
 </svg>

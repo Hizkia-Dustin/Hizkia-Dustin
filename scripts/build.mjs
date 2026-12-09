@@ -20,25 +20,42 @@ const serif = opentype.loadSync(FONT_SERIF);
 
 // Token warna = theme.css porto.
 const THEMES = {
+  // Ruangan merah marun seperti room "About" di porto: dinding, lantai, plafon dan garis outline aksen.
   dark: {
-    plate: "#120d0c", // --surface
+    plate: "#1f080c",
     ink: "#f3e9e2", // --ink
-    muted: "rgba(243,233,226,.58)",
+    muted: "rgba(243,233,226,.62)",
     line: "rgba(243,233,226,.16)",
     accent: "#ff2d5a", // --accent
     wash: "#ffd9bd", // --light-wash
-    washOpacity: 0.07,
+    washOpacity: 0.06,
     stars: true,
+    back: "#160508", // dinding belakang
+    wall: "#26090f", // dinding samping
+    ceil: "#1b070a",
+    floor: "#34101a",
+    grid: 0.26, // opacity garis grid
+    edge: 0.62, // opacity rusuk ruangan
+    side: "#4a1420", // sisi extrude huruf
+    dust: "#f3e9e2",
   },
   light: {
     plate: "#cfc5b8", // clay
     ink: "#261f1d",
-    muted: "rgba(38,31,29,.62)",
+    muted: "rgba(38,31,29,.66)",
     line: "rgba(38,31,29,.22)",
     accent: "#9c1128",
     wash: "#fff4ea",
-    washOpacity: 0.35,
+    washOpacity: 0.3,
     stars: false,
+    back: "#d8cfc4",
+    wall: "#c3b8aa",
+    ceil: "#cabfb2",
+    floor: "#bcae9f",
+    grid: 0.24,
+    edge: 0.55,
+    side: "#9a8473",
+    dust: "#9c1128",
   },
 };
 
@@ -104,7 +121,7 @@ function svg(w, h, t, body, { style = "", defs = "" } = {}) {
 <radialGradient id="wash" cx="18%" cy="0%" r="75%"><stop offset="0" stop-color="${t.wash}" stop-opacity="${t.washOpacity}"/><stop offset="1" stop-color="${t.wash}" stop-opacity="0"/></radialGradient>
 ${defs}
 </defs>
-${style ? `<style>${style}</style>` : ""}
+<style>${ROOM_CSS}${style}</style>
 <rect width="${w}" height="${h}" fill="${t.plate}"/>
 <rect width="${w}" height="${h}" fill="url(#wash)"/>
 ${body}
@@ -152,21 +169,146 @@ function icon(spec, x, y, size, color) {
   return `<path d="${textPath(bagke, spec.mark, x + (size - w) / 2, base, fs)}" fill="${color}"/>`;
 }
 
+/* ---------- Ruangan 3D ----------
+   Perspektif satu titik: bingkai plate = mulut ruangan, dinding belakang = bingkai yang diskalakan s
+   terhadap titik hilang (vx, vy). Lantai, plafon dan dinding samping diberi grid outline yang
+   "tergambar" saat dimuat; debu melayang pelan sebagai gerak ambien. Status dasar tanpa animasi
+   tetap utuh, jadi renderer yang tidak menjalankan CSS animation tetap menampilkan ruangan lengkap. */
+const ROOM_CSS = `
+.rl{animation:rdraw 1.6s ${EASE} both}
+.dust{animation:drift linear infinite}
+.ex{animation:exIn .45s ease both}
+.glow{animation:glow 5s ease-in-out infinite}
+@keyframes rdraw{from{stroke-dasharray:0 1}to{stroke-dasharray:1 0}}
+@keyframes drift{0%{transform:translateY(0);opacity:0}25%{opacity:.75}100%{transform:translateY(-48px);opacity:0}}
+@keyframes exIn{from{opacity:0}}
+@keyframes glow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
+
+function room(t, W, H, { s = 0.8, vx = W / 2, vy = H / 2, rings = 5, cols = 12, rows = 4, delay = 0, dust = 18, seed = 5 } = {}) {
+  const P = (x, y, k) => `${r2(vx + (x - vx) * k)} ${r2(vy + (y - vy) * k)}`;
+  const kAt = (d) => 1 / (1 + d * (1 / s - 1)); // jarak kedalaman yang benar secara perspektif
+  const back = { x: vx * (1 - s), y: vy * (1 - s), w: W * s, h: H * s };
+  const quad = (pts, fill) => `<path d="M${pts.join("L")}Z" fill="${fill}"/>`;
+  const fills = [
+    quad([P(0, H, 1), P(W, H, 1), P(W, H, s), P(0, H, s)], "url(#floor)"),
+    quad([P(0, 0, 1), P(W, 0, 1), P(W, 0, s), P(0, 0, s)], t.ceil),
+    quad([P(0, 0, 1), P(0, H, 1), P(0, H, s), P(0, 0, s)], t.wall),
+    quad([P(W, 0, 1), P(W, H, 1), P(W, H, s), P(W, 0, s)], t.wall),
+    `<rect x="${r2(back.x)}" y="${r2(back.y)}" width="${r2(back.w)}" height="${r2(back.h)}" fill="${t.back}"/>`,
+  ].join("\n");
+
+  const grid = [];
+  for (let i = 1; i < rings; i++) {
+    const k = kAt(i / rings);
+    grid.push(`M${P(0, 0, k)}L${P(W, 0, k)}L${P(W, H, k)}L${P(0, H, k)}Z`);
+  }
+  for (let i = 1; i < cols; i++) {
+    const x = (W * i) / cols;
+    grid.push(`M${P(x, H, 1)}L${P(x, H, s)}`, `M${P(x, 0, 1)}L${P(x, 0, s)}`);
+  }
+  for (let j = 1; j < rows; j++) {
+    const y = (H * j) / rows;
+    grid.push(`M${P(0, y, 1)}L${P(0, y, s)}`, `M${P(W, y, 1)}L${P(W, y, s)}`);
+  }
+  const edges = [
+    `M${P(0, 0, 1)}L${P(0, 0, s)}`,
+    `M${P(W, 0, 1)}L${P(W, 0, s)}`,
+    `M${P(W, H, 1)}L${P(W, H, s)}`,
+    `M${P(0, H, 1)}L${P(0, H, s)}`,
+    `M${P(0, 0, s)}L${P(W, 0, s)}L${P(W, H, s)}L${P(0, H, s)}Z`,
+  ];
+  // Grid samar di dinding belakang, ikut kolom lantai dan baris dinding.
+  const backGrid = [];
+  for (let i = 1; i < cols; i++) {
+    const x = back.x + (back.w * i) / cols;
+    backGrid.push(`M${r2(x)} ${r2(back.y)}L${r2(x)} ${r2(back.y + back.h)}`);
+  }
+  for (let j = 1; j < rows; j++) {
+    const y = back.y + (back.h * j) / rows;
+    backGrid.push(`M${r2(back.x)} ${r2(y)}L${r2(back.x + back.w)} ${r2(y)}`);
+  }
+  const line = (d, i, op, w) =>
+    `<path class="rl" pathLength="1" style="animation-delay:${delay + i * 22}ms" d="${d}" fill="none" stroke="${t.accent}" stroke-opacity="${op}" stroke-width="${w}"/>`;
+  const lines = [
+    ...backGrid.map((d, i) => line(d, i, r2(t.grid * 0.4), 0.7)),
+    ...edges.map((d, i) => line(d, i, t.edge, 1.1)),
+    ...grid.map((d, i) => line(d, i + edges.length, t.grid, 0.8)),
+  ].join("\n");
+
+  // Kolam cahaya di kaki dinding belakang, berdenyut pelan.
+  const glow = `<ellipse class="glow" cx="${r2(vx)}" cy="${r2(back.y + back.h)}" rx="${r2(back.w * 0.42)}" ry="${r2((H - back.y - back.h) * 0.5)}" fill="url(#pool)" opacity=".8"/>`;
+
+  let st = seed;
+  const rand = () => ((st = (st * 16807) % 2147483647) / 2147483647);
+  let motes = "";
+  for (let i = 0; i < dust; i++) {
+    const x = rand() * W;
+    const y = H * 0.25 + rand() * H * 0.7;
+    const dur = 6 + rand() * 7;
+    motes += `<rect class="dust" style="animation-duration:${r2(dur)}s;animation-delay:-${r2(rand() * dur)}s" x="${r2(x)}" y="${r2(y)}" width="2.2" height="2.2" fill="${t.dust}" opacity=".5"/>`;
+  }
+
+  const defs = `<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.back}"/><stop offset="1" stop-color="${t.floor}"/></linearGradient>
+<radialGradient id="pool"><stop offset="0" stop-color="${t.accent}" stop-opacity=".22"/><stop offset="1" stop-color="${t.accent}" stop-opacity="0"/></radialGradient>`;
+  return { body: `${fills}\n${glow}\n${lines}\n${motes}`, defs, back };
+}
+
+// Huruf extrude: wajah depan + tumpukan salinan bergeser ke titik hilang = sisi blok 3D,
+// rusuk diberi outline aksen seperti huruf raksasa di room porto. Salinan dipakai lewat <use>
+// supaya ukuran file tetap kecil.
+let glyphId = 0;
+// Semua sisi digambar dulu, baru semua wajah, supaya sisi huruf sebelah tidak menimpa wajah huruf lain.
+// Wajah muncul lebih dulu, lalu kedalamannya "tumbuh" ke belakang.
+function extrude(font, text, x, base, size, t, { vx, vy, depth = 0.05, steps = 10, delay = 0, stagger = 38, face = t.ink } = {}) {
+  let defs = "";
+  let sides = "";
+  let faces = "";
+  font.getPaths(text, x, base, size, { kerning: true }).forEach((p, gi) => {
+    const d = p.toPathData(2);
+    if (!d) return;
+    const b = p.getBoundingBox();
+    const ox = (vx - (b.x1 + b.x2) / 2) * depth;
+    const oy = (vy - (b.y1 + b.y2) / 2) * depth;
+    const id = `gl${glyphId++}`;
+    const t0 = delay + gi * stagger;
+    defs += `<path id="${id}" d="${d}"/>`;
+    for (let j = steps; j >= 1; j--) {
+      const f = j / steps;
+      const deepest = j === steps ? ` stroke="${t.accent}" stroke-opacity=".7" stroke-width=".9"` : "";
+      sides += `<use href="#${id}" x="${r2(ox * f)}" y="${r2(oy * f)}" fill="${t.side}" class="ex" style="animation-delay:${t0 + 120 + j * 26}ms"${deepest}/>`;
+    }
+    faces += `<use href="#${id}" fill="${face}" stroke="${t.accent}" stroke-opacity=".85" stroke-width="1" class="c" style="animation-delay:${t0}ms"/>`;
+  });
+  return { defs, body: `${sides}
+${faces}` };
+}
+
+// Label hitam seperti "02 / ABOUT — PROFILE" di porto.
+function tag(text, x, y, t, { size = 11, spacing = 2.8 } = {}) {
+  const w = monoWidth(text, size, spacing) + 28;
+  return `<rect x="${r2(x)}" y="${r2(y - size - 9)}" width="${r2(w)}" height="${r2(size + 18)}" fill="#0d0405" opacity=".92"/>
+${mono(text, x + 14, y, { size, fill: "#f3e9e2", spacing })}`;
+}
+
 // Penanda section kecil: "01 — WORK" + garis tipis, sama dengan porto.
 function eyebrow(text, x, y, t) {
   const w = monoWidth(text, 13, 2.8);
   return mono(text, x, y, { fill: t.accent, spacing: 2.8 }) + `<line x1="${r2(x + w + 10)}" y1="${y - 4.5}" x2="${r2(x + w + 74)}" y2="${y - 4.5}" stroke="${t.accent}" stroke-width="1"/>`;
 }
 
-/* ---------- Header: satu-satunya momen bergerak ---------- */
+/* ---------- Header: lobi ruangan, nama sebagai blok huruf raksasa ---------- */
 function header(t) {
   const W = 1200;
-  const H = 610;
-  const M = 64;
+  const H = 640;
+  const M = 72;
+  const VX = W / 2;
+  const VY = 150;
   const name = "HIZKIA DUSTIN";
   const nameSize = (W - M * 2) / width(bagke, name, 1);
-  const nameBase = 214 + capHeight(bagke, nameSize);
-  const chars = glyphPaths(bagke, name, M, nameBase, nameSize);
+  const nameBase = 240 + capHeight(bagke, nameSize);
+  const rm = room(t, W, H, { s: 0.34, vx: VX, vy: VY, rings: 6, cols: 16, rows: 5, dust: 30, seed: 11 });
+  const nameBlock = extrude(bagke, name, M, nameBase, nameSize, t, { vx: VX, vy: VY, depth: 0.05, steps: 12, delay: 500 });
 
   const surname = "Sitepu.";
   const surSize = 118;
@@ -187,9 +329,8 @@ function header(t) {
   const descSize = 19;
 
   const style = `
-.c{transform-box:fill-box;transform-origin:0 100%;animation:rise .9s ${EASE} both}
-.rule{stroke-dasharray:1100;animation:draw 1.1s ${EASE} both}
-.eb{animation:reveal .7s .15s ${EASE} both}
+.c{animation:rise .9s ${EASE} both}
+.eb{animation:reveal .7s .3s ${EASE} both}
 .sur{animation:fadeUp .9s 1s ${EASE} both}
 .desc{animation:fade .8s 1.25s ease both}
 .dot{animation:fade .3s 1.5s ease both}
@@ -197,25 +338,19 @@ function header(t) {
 .lead{stroke-dasharray:90;animation:draw .5s 1.6s ${EASE} both}
 .lab{animation:fadeUp .6s 1.85s ${EASE} both}
 .under{stroke-dasharray:${Math.ceil(labelW + 10)};animation:draw .6s 2s ${EASE} both}
-@keyframes rise{from{transform:translateY(${Math.round(capHeight(bagke, nameSize) * 1.2)}px) rotate(6deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(60px)}}
 @keyframes draw{from{stroke-dashoffset:1100}}
 @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}}
 @keyframes fade{from{opacity:0}}
-@keyframes ping{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
-
-  const defs = `<clipPath id="nameClip"><rect x="0" y="${r2(nameBase - capHeight(bagke, nameSize) - 30)}" width="${W}" height="${r2(capHeight(bagke, nameSize) + 44)}"/></clipPath>`;
+@keyframes ping{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}`;
 
   const body = `
-${t.stars ? stars(W, H, 90) : ""}
-<path d="${textPath(bagke, "HZ", M, 92, 30)}" fill="${t.ink}"/>
-${mono("Portfolio 2026", W - M, 88, { fill: t.muted, anchor: "end" })}
-<line class="rule" x1="${M}" y1="118" x2="${W - M}" y2="118" stroke="${t.line}"/>
-<g class="eb">${eyebrow("00 — INDEX", M, 184, t)}</g>
-<g clip-path="url(#nameClip)" fill="${t.ink}">
-${chars.map((d, i) => `<path class="c" style="animation-delay:${300 + i * 38}ms" d="${d}"/>`).join("\n")}
-</g>
+${rm.body}
+<path d="${textPath(bagke, "HZ", M, 74, 26)}" fill="${t.ink}"/>
+${mono("Portfolio 2026", W - M, 70, { fill: t.muted, anchor: "end" })}
+<g class="eb">${tag("00 / INDEX — CREATIVE DEVELOPER", M, 196, t)}</g>
+${nameBlock.body}
 <path class="sur" d="${textPath(serifItalic, surname, M, surBase, surSize)}" fill="${t.accent}"/>
 <g class="desc">
 ${desc.map((line, i) => `<text x="${W - M}" y="${r2(surBase - 52 + i * 28)}" font-family="${SERIF}" font-size="${descSize}" fill="${t.ink}" text-anchor="end">${esc(line)}</text>`).join("\n")}
@@ -231,75 +366,89 @@ ${mono("VISIT", labelX + 4, labelY + 22, { size: 11, fill: t.accent, spacing: 2.
 <path d="${textPath(bagke, labelWord, labelX + 4, labelY + 22 + 8 + capHeight(bagke, labelSize), labelSize)}" fill="${t.ink}"/>
 ${mono("hizkia-sitepu.vercel.app ↗", labelX + 4, labelY + 22 + 8 + capHeight(bagke, labelSize) + 22, { size: 11, fill: t.muted, spacing: 1.6 })}
 </g>`;
-  return svg(W, H, t, body, { style, defs });
+  return svg(W, H, t, body, { style, defs: rm.defs + nameBlock.defs });
 }
 
-/* ---------- Kepala section: penanda + judul Bagke + italic, pola "CONTACT ME." ---------- */
-function sectionHead(t, { marker, word, tail, note }) {
+/* ---------- Kepala section: ruangan dangkal, judul berdiri sebagai blok huruf ---------- */
+function sectionHead(t, { marker, word, tail, note, seed = 3 }) {
   const W = 1200;
-  const H = 230;
-  const M = 64;
+  const H = 270;
+  const VX = W / 2;
+  const VY = 118;
+  const rm = room(t, W, H, { s: 0.74, vx: VX, vy: VY, rings: 4, cols: 16, rows: 3, dust: 14, seed });
+  const M = rm.back.x + 36;
   const size = 96;
-  const base = 120 + capHeight(bagke, size);
+  const base = rm.back.y + 72 + capHeight(bagke, size);
   const wordW = width(bagke, word, size);
+  const block = extrude(bagke, word, M, base, size, t, { vx: VX, vy: VY, depth: 0.045, steps: 9, delay: 450 });
   const body = `
-${eyebrow(marker, M, 78, t)}
-<path d="${textPath(bagke, word, M, base, size)}" fill="${t.ink}"/>
-<path d="${textPath(serifItalic, tail, M + wordW + 22, base, size * 0.98)}" fill="${t.accent}"/>
-${note ? mono(note, W - M, 78, { fill: t.muted, anchor: "end", spacing: 1.4 }) : ""}`;
-  return svg(W, H, t, body);
+${rm.body}
+${tag(marker, M, rm.back.y + 42, t)}
+${note ? mono(note, rm.back.x + rm.back.w - 36, rm.back.y + 42, { fill: t.muted, anchor: "end", spacing: 1.4, size: 12 }) : ""}
+${block.body}
+<path class="ex" style="animation-delay:900ms" d="${textPath(serifItalic, tail, M + wordW + 30, base, size * 0.98)}" fill="${t.accent}"/>`;
+  return svg(W, H, t, body, { defs: rm.defs + block.defs });
 }
 
-/* ---------- Plate exhibit per project ---------- */
-function exhibit(t, p) {
+/* ---------- Plate exhibit: tiap project = satu vitrine kecil ---------- */
+function exhibit(t, p, seed) {
   const W = 600;
-  const H = 420;
-  const M = 40;
+  const H = 440;
+  const VX = W / 2;
+  const VY = 210;
+  const rm = room(t, W, H, { s: 0.86, vx: VX, vy: VY, rings: 4, cols: 10, rows: 4, dust: 8, seed });
+  const M = 66;
   const inner = W - M * 2;
-  const titleSize = Math.min(64, inner / width(bagke, p.title, 1));
-  const titleBase = 140 + capHeight(bagke, titleSize);
+  const bb = rm.back.y + rm.back.h;
+  const titleSize = Math.min(60, inner / width(bagke, p.title, 1));
+  const titleBase = 142 + capHeight(bagke, titleSize);
   const insight = wrap(serif, p.insight, 17, inner).slice(0, 4);
   const insightTop = titleBase + 46;
   const stack = wrapMono(p.stack.join(" / "), 11, 1.2, inner);
-  const stackTop = insightTop + (insight.length - 1) * 26 + 40;
+  const stackTop = insightTop + (insight.length - 1) * 26 + 38;
+  const title = extrude(bagke, p.title, M, titleBase, titleSize, t, { vx: VX, vy: VY, depth: 0.05, steps: 6, delay: 400 });
   const body = `
-<rect x="${M}" y="53" width="10" height="10" fill="${p.color}"/>
-${mono(p.id, M + 20, 63, { fill: t.accent })}
-${mono(p.year, W - M, 63, { fill: t.muted, anchor: "end", spacing: 1.2, size: 12 })}
-<line x1="${M}" y1="86" x2="${W - M}" y2="86" stroke="${t.line}"/>
+${rm.body}
+<rect x="${M}" y="56" width="10" height="10" fill="${p.color}"/>
+${mono(p.id, M + 20, 66, { fill: t.accent })}
+${mono(p.year, W - M, 66, { fill: t.muted, anchor: "end", spacing: 1.2, size: 12 })}
+<line x1="${M}" y1="88" x2="${W - M}" y2="88" stroke="${t.line}"/>
 ${mono(p.category, M, 124, { fill: t.muted, size: 12, spacing: 1.4 })}
-<path d="${textPath(bagke, p.title, M, titleBase, titleSize)}" fill="${t.ink}"/>
+${title.body}
 ${insight.map((line, i) => `<text x="${M}" y="${r2(insightTop + i * 26)}" font-family="${SERIF}" font-size="17" fill="${t.ink}">${esc(line)}</text>`).join("\n")}
 ${stack.map((line, i) => mono(line, M, stackTop + i * 18, { size: 11, fill: t.muted, spacing: 1.2 })).join("\n")}
-<line x1="${M}" y1="${H - 66}" x2="${W - M}" y2="${H - 66}" stroke="${t.line}"/>
-${mono(p.role, M, H - 36, { size: 11, fill: t.muted, spacing: 1.2 })}
-${mono(p.link ? "Live site ↗" : "Case study ↗", W - M, H - 36, { size: 12, fill: t.accent, spacing: 1.6, anchor: "end" })}`;
-  return svg(W, H, t, body);
+<line x1="${M}" y1="${r2(bb - 50)}" x2="${W - M}" y2="${r2(bb - 50)}" stroke="${t.line}"/>
+${mono(p.role, M, bb - 22, { size: 11, fill: t.muted, spacing: 1.2 })}
+${mono(p.link ? "Live site ↗" : "Case study ↗", W - M, bb - 22, { size: 12, fill: t.accent, spacing: 1.6, anchor: "end" })}`;
+  return svg(W, H, t, body, { defs: rm.defs + title.defs });
 }
 
 /* ---------- Stack & tools ---------- */
-// Tiap kelompok = satu laci katalog: nomor laci + nama di kiri, deretan cap (ikon + label) di kanan.
+// Tiap kelompok = satu laci katalog di dinding belakang: nomor laci + nama di kiri, deretan cap di kanan.
 function toolkit(t, groups) {
   const W = 1200;
-  const M = 64;
   const size = 96;
-  const base = 120 + capHeight(bagke, size);
   const rowH = 112;
+  const base = 132 + capHeight(bagke, size);
   const top = base + 56;
-  const H = top + groups.length * rowH + 76;
-  const cellsX = M + 300;
+  const H = top + groups.length * rowH + 112;
+  const VX = W / 2;
+  const VY = H / 2;
+  const rm = room(t, W, H, { s: 0.9, vx: VX, vy: VY, rings: 4, cols: 18, rows: 6, dust: 22, seed: 23 });
+  const M = 96;
+  const cellsX = M + 290;
   const perRow = Math.max(...groups.map((g) => g.items.length));
   const cellW = (W - M - cellsX) / perRow;
   const iconSize = 30;
   const rows = groups
     .map((g, r) => {
       const y = top + r * rowH;
-      const labelSize = Math.min(28, 250 / width(bagke, g.label, 1));
+      const labelSize = Math.min(28, 240 / width(bagke, g.label, 1));
       const cells = g.items
         .map((item, i) => {
           const x = cellsX + i * cellW;
-          return `${icon(item, x, y + 26, iconSize, t.ink)}
-${mono(item.name, x, y + 86, { size: 11, fill: t.muted, spacing: 0.4 })}`;
+          return `<g class="ex" style="animation-delay:${700 + r * 120 + i * 40}ms">${icon(item, x, y + 26, iconSize, t.ink)}
+${mono(item.name, x, y + 86, { size: 11, fill: t.muted, spacing: 0.4 })}</g>`;
         })
         .join("\n");
       return `<line x1="${M}" y1="${y}" x2="${W - M}" y2="${y}" stroke="${t.line}"/>
@@ -310,33 +459,36 @@ ${cells}`;
     })
     .join("\n");
   const bottom = top + groups.length * rowH;
+  const title = extrude(bagke, "STACK", M, base, size, t, { vx: VX, vy: VY, depth: 0.05, steps: 9, delay: 450 });
   const body = `
-${eyebrow("02 — STACK", M, 78, t)}
-<path d="${textPath(bagke, "STACK", M, base, size)}" fill="${t.ink}"/>
-<path d="${textPath(serifItalic, "& tools.", M + width(bagke, "STACK", size) + 22, base, size * 0.98)}" fill="${t.accent}"/>
-${mono("Daily drivers, sorted by drawer", W - M, 78, { fill: t.muted, anchor: "end", spacing: 1.4 })}
+${rm.body}
+${tag("02 / STACK — TOOLS", M, 92, t)}
+${mono("Daily drivers, sorted by drawer", W - M, 92, { fill: t.muted, anchor: "end", spacing: 1.4, size: 12 })}
+${title.body}
+<path class="ex" style="animation-delay:900ms" d="${textPath(serifItalic, "& tools.", M + width(bagke, "STACK", size) + 30, base, size * 0.98)}" fill="${t.accent}"/>
 ${rows}
 <line x1="${M}" y1="${bottom}" x2="${W - M}" y2="${bottom}" stroke="${t.line}"/>
 ${mono("Marks: Simple Icons (CC0) / type monogram where no logo exists", W - M, bottom + 34, { size: 10, fill: t.muted, spacing: 1.2, anchor: "end" })}`;
-  return svg(W, H, t, body);
+  return svg(W, H, t, body, { defs: rm.defs + title.defs });
 }
 
-/* ---------- Kanal kontak: indeks tipografis seperti di contact room mobile ---------- */
+/* ---------- Kanal kontak: pintu kecil, ikon + label di dinding belakang ---------- */
 function channel(t, { index, label, mark }) {
   const W = 300;
   const H = 120;
-  const x = 22;
-  const iconSize = 24;
-  const labelX = x + iconSize + 16;
-  const labelSize = Math.min(28, (W - labelX - 48) / width(bagke, label, 1));
-  const base = 78;
+  const rm = room(t, W, H, { s: 0.8, vx: W / 2, vy: 58, rings: 3, cols: 8, rows: 2, dust: 4, seed: Number(index) * 7 });
+  const x = rm.back.x + 16;
+  const iconSize = 22;
+  const labelX = x + iconSize + 14;
+  const labelSize = Math.min(26, (W - labelX - rm.back.x - 40) / width(bagke, label, 1));
+  const base = 76;
   const body = `
-${mono(index, x, 34, { size: 10, fill: t.accent, spacing: 2.4 })}
+${rm.body}
+${mono(index, x, 38, { size: 10, fill: t.accent, spacing: 2.4 })}
 ${icon(mark, x, base - capHeight(bagke, labelSize) / 2 - iconSize / 2, iconSize, t.accent)}
 <path d="${textPath(bagke, label, labelX, base, labelSize)}" fill="${t.ink}"/>
-${mono("↗", W - x, base - 2, { size: 14, fill: t.ink, spacing: 0, anchor: "end" })}
-<line x1="${x}" y1="${base + 18}" x2="${W - x}" y2="${base + 18}" stroke="${t.line}"/>`;
-  return svg(W, H, t, body);
+${mono("↗", W - x, base - 2, { size: 14, fill: t.ink, spacing: 0, anchor: "end" })}`;
+  return svg(W, H, t, body, { defs: rm.defs });
 }
 
 /* ---------- Banner LinkedIn 1584×396 ----------
@@ -475,10 +627,10 @@ mkdirSync("assets", { recursive: true });
 for (const [mode, t] of Object.entries(THEMES)) {
   const out = (name, content) => writeFileSync(`assets/${name}-${mode}.svg`, content);
   out("header", header(t));
-  out("work", sectionHead(t, { marker: "01 — WORK", word: "SELECTED", tail: "work.", note: "4 of 7 exhibits, full catalog on the site" }));
-  for (const p of projects) out(`exhibit-${p.id}`, exhibit(t, p));
+  out("work", sectionHead(t, { marker: "01 / WORK — EXHIBITS", word: "SELECTED", tail: "work.", note: "4 of 7 exhibits, full catalog on the site", seed: 3 }));
+  for (const p of projects) out(`exhibit-${p.id}`, exhibit(t, p, Number(p.id) * 13));
   out("stack", toolkit(t, stackGroups));
-  out("contact", sectionHead(t, { marker: "03 — CONTACT", word: "CONTACT", tail: "me.", note: "Usually replies fast" }));
+  out("contact", sectionHead(t, { marker: "03 / CONTACT — CHANNELS", word: "CONTACT", tail: "me.", note: "Usually replies fast", seed: 9 }));
   for (const c of channels) out(`channel-${c.index}`, channel(t, c));
 }
 mkdirSync("brand", { recursive: true });
