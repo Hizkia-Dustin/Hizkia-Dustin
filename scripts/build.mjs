@@ -623,9 +623,11 @@ const channels = [
 ];
 
 /* ---------- Tulis file ---------- */
-mkdirSync("assets", { recursive: true });
+// Folder bervers: GitHub menyimpan cache gambar per path, jadi path baru memaksa gambar baru tampil.
+const ASSET_DIR = "assets/room";
+mkdirSync(ASSET_DIR, { recursive: true });
 for (const [mode, t] of Object.entries(THEMES)) {
-  const out = (name, content) => writeFileSync(`assets/${name}-${mode}.svg`, content);
+  const out = (name, content) => writeFileSync(`${ASSET_DIR}/${name}-${mode}.svg`, content);
   out("header", header(t));
   out("work", sectionHead(t, { marker: "01 / WORK — EXHIBITS", word: "SELECTED", tail: "work.", note: "4 of 7 exhibits, full catalog on the site", seed: 3 }));
   for (const p of projects) out(`exhibit-${p.id}`, exhibit(t, p, Number(p.id) * 13));
