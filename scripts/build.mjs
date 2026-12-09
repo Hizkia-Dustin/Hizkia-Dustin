@@ -477,17 +477,23 @@ function channel(t, { index, label, mark }) {
   const W = 300;
   const H = 120;
   const rm = room(t, W, H, { s: 0.8, vx: W / 2, vy: 58, rings: 3, cols: 8, rows: 2, dust: 4, seed: Number(index) * 7 });
-  const x = rm.back.x + 16;
+  // Ikon + label + panah dihitung sebagai satu grup lalu ditaruh tepat di tengah dinding belakang.
   const iconSize = 22;
-  const labelX = x + iconSize + 14;
-  const labelSize = Math.min(26, (W - labelX - rm.back.x - 40) / width(bagke, label, 1));
-  const base = 76;
+  const gap = 12;
+  const arrowW = 12;
+  const labelSize = Math.min(24, (rm.back.w - iconSize - gap * 2 - arrowW - 24) / width(bagke, label, 1));
+  const labelW = width(bagke, label, labelSize);
+  const groupW = iconSize + gap + labelW + gap + arrowW;
+  const x = (W - groupW) / 2;
+  const labelX = x + iconSize + gap;
+  const base = 80;
+  const indexW = monoWidth(index, 10, 2.4) - 2.4;
   const body = `
 ${rm.body}
-${mono(index, x, 38, { size: 10, fill: t.accent, spacing: 2.4 })}
+${mono(index, (W - indexW) / 2, 42, { size: 10, fill: t.accent, spacing: 2.4 })}
 ${icon(mark, x, base - capHeight(bagke, labelSize) / 2 - iconSize / 2, iconSize, t.accent)}
 <path d="${textPath(bagke, label, labelX, base, labelSize)}" fill="${t.ink}"/>
-${mono("↗", W - x, base - 2, { size: 14, fill: t.ink, spacing: 0, anchor: "end" })}`;
+${mono("↗", labelX + labelW + gap, base - 2, { size: 14, fill: t.ink, spacing: 0 })}`;
   return svg(W, H, t, body, { defs: rm.defs });
 }
 
