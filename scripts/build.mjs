@@ -2,11 +2,14 @@
 // Teks display (Bagke, Georgia italic) diubah jadi path lewat opentype.js supaya tampil sama di semua device;
 // teks kecil tetap <text> dengan fallback font sistem.
 // Jalankan: node scripts/build.mjs
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const opentype = require("opentype.js");
+// Ikon brand: Simple Icons (CC0). Ikon generik: Lucide (ISC). Dua-duanya viewBox 24.
+const simpleIcons = require("simple-icons");
+const LUCIDE_DIR = "node_modules/lucide-static/icons/";
 
 const FONT_BAGKE = process.env.FONT_BAGKE ?? "../porto-app/public/fonts/BagkeMere-Regular.otf";
 const FONT_SERIF_ITALIC = process.env.FONT_SERIF_ITALIC ?? "C:/Windows/Fonts/georgiai.ttf";
@@ -122,6 +125,31 @@ function stars(w, h, count, seed = 7) {
     out += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#f3e9e2" opacity="${r2(o)}"/>`;
   }
   return out;
+}
+
+// Ikon dalam kotak size×size di (x, y), satu warna seperti cap di katalog museum.
+// { si } = Simple Icons slug, { lucide } = nama ikon Lucide, { mark } = monogram Bagke
+// untuk alat yang tidak punya logo di library (atau logonya ditarik pemiliknya).
+function icon(spec, x, y, size, color) {
+  const k = size / 24;
+  if (spec.si) {
+    const key = "si" + spec.si[0].toUpperCase() + spec.si.slice(1);
+    const ic = simpleIcons[key];
+    if (!ic) throw new Error(`Simple Icons tidak punya "${spec.si}"`);
+    return `<path transform="translate(${r2(x)} ${r2(y)}) scale(${r2(k)})" d="${ic.path}" fill="${color}"/>`;
+  }
+  if (spec.lucide) {
+    const inner = readFileSync(`${LUCIDE_DIR}${spec.lucide}.svg`, "utf8")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<svg[\s\S]*?>/, "")
+      .replace(/<\/svg>/, "")
+      .trim();
+    return `<g transform="translate(${r2(x)} ${r2(y)}) scale(${r2(k)})" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+  }
+  const fs = Math.min((size * 0.7) / capHeight(bagke, 1), size / width(bagke, spec.mark, 1));
+  const w = width(bagke, spec.mark, fs);
+  const base = y + size / 2 + capHeight(bagke, fs) / 2;
+  return `<path d="${textPath(bagke, spec.mark, x + (size - w) / 2, base, fs)}" fill="${color}"/>`;
 }
 
 // Penanda section kecil: "01 — WORK" + garis tipis, sama dengan porto.
@@ -250,41 +278,61 @@ ${mono(p.link ? "Live site ↗" : "Case study ↗", W - M, H - 36, { size: 12, f
 }
 
 /* ---------- Stack & tools ---------- */
+// Tiap kelompok = satu laci katalog: nomor laci + nama di kiri, deretan cap (ikon + label) di kanan.
 function toolkit(t, groups) {
   const W = 1200;
-  const H = 470;
   const M = 64;
   const size = 96;
   const base = 120 + capHeight(bagke, size);
-  const colW = (W - M * 2) / groups.length;
-  const top = base + 70;
-  const cols = groups
-    .map((g, c) => {
-      const x = M + c * colW;
-      const labelSize = Math.min(26, (colW - 30) / width(bagke, g.label, 1));
-      return `<path d="${textPath(bagke, g.label, x, top, labelSize)}" fill="${t.ink}"/>
-<line x1="${r2(x)}" y1="${top + 18}" x2="${r2(x + colW - 30)}" y2="${top + 18}" stroke="${t.line}"/>
-${g.items.map((item, i) => mono(item, x, top + 50 + i * 27, { size: 14, fill: t.muted, spacing: 0.6 })).join("\n")}`;
+  const rowH = 112;
+  const top = base + 56;
+  const H = top + groups.length * rowH + 76;
+  const cellsX = M + 300;
+  const perRow = Math.max(...groups.map((g) => g.items.length));
+  const cellW = (W - M - cellsX) / perRow;
+  const iconSize = 30;
+  const rows = groups
+    .map((g, r) => {
+      const y = top + r * rowH;
+      const labelSize = Math.min(28, 250 / width(bagke, g.label, 1));
+      const cells = g.items
+        .map((item, i) => {
+          const x = cellsX + i * cellW;
+          return `${icon(item, x, y + 26, iconSize, t.ink)}
+${mono(item.name, x, y + 86, { size: 11, fill: t.muted, spacing: 0.4 })}`;
+        })
+        .join("\n");
+      return `<line x1="${M}" y1="${y}" x2="${W - M}" y2="${y}" stroke="${t.line}"/>
+${mono(`S.0${r + 1}`, M, y + 34, { size: 11, fill: t.accent, spacing: 2.4 })}
+<path d="${textPath(bagke, g.label, M, y + 46 + capHeight(bagke, labelSize), labelSize)}" fill="${t.ink}"/>
+${mono(`${String(g.items.length).padStart(2, "0")} pieces`, M, y + 94, { size: 10, fill: t.muted, spacing: 1.6 })}
+${cells}`;
     })
     .join("\n");
+  const bottom = top + groups.length * rowH;
   const body = `
 ${eyebrow("02 — STACK", M, 78, t)}
 <path d="${textPath(bagke, "STACK", M, base, size)}" fill="${t.ink}"/>
 <path d="${textPath(serifItalic, "& tools.", M + width(bagke, "STACK", size) + 22, base, size * 0.98)}" fill="${t.accent}"/>
-${cols}`;
+${mono("Daily drivers, sorted by drawer", W - M, 78, { fill: t.muted, anchor: "end", spacing: 1.4 })}
+${rows}
+<line x1="${M}" y1="${bottom}" x2="${W - M}" y2="${bottom}" stroke="${t.line}"/>
+${mono("Marks: Simple Icons (CC0) / type monogram where no logo exists", W - M, bottom + 34, { size: 10, fill: t.muted, spacing: 1.2, anchor: "end" })}`;
   return svg(W, H, t, body);
 }
 
 /* ---------- Kanal kontak: indeks tipografis seperti di contact room mobile ---------- */
-function channel(t, { index, label }) {
+function channel(t, { index, label, mark }) {
   const W = 300;
   const H = 120;
   const x = 22;
-  const labelX = x + 36;
-  const labelSize = Math.min(30, (W - labelX - 48) / width(bagke, label, 1));
-  const base = 74;
+  const iconSize = 24;
+  const labelX = x + iconSize + 16;
+  const labelSize = Math.min(28, (W - labelX - 48) / width(bagke, label, 1));
+  const base = 78;
   const body = `
-${mono(index, x, base - 2, { size: 11, fill: t.accent, spacing: 2.4 })}
+${mono(index, x, 34, { size: 10, fill: t.accent, spacing: 2.4 })}
+${icon(mark, x, base - capHeight(bagke, labelSize) / 2 - iconSize / 2, iconSize, t.accent)}
 <path d="${textPath(bagke, label, labelX, base, labelSize)}" fill="${t.ink}"/>
 ${mono("↗", W - x, base - 2, { size: 14, fill: t.ink, spacing: 0, anchor: "end" })}
 <line x1="${x}" y1="${base + 18}" x2="${W - x}" y2="${base + 18}" stroke="${t.line}"/>`;
@@ -368,17 +416,58 @@ const projects = [
 ];
 
 const stackGroups = [
-  { label: "3D & MOTION", items: ["Three.js", "React Three Fiber", "GSAP + ScrollTrigger", "Lenis", "Blender", "Remotion"] },
-  { label: "VISION & ML", items: ["MediaPipe", "TensorFlow", "FastAPI", "Flask", "WebRTC / PeerJS"] },
-  { label: "WEBGIS", items: ["Mapbox GL JS", "deck.gl", "PostGIS", "Express.js", "Zustand"] },
-  { label: "WEB & DESIGN", items: ["Next.js", "React", "Laravel", "Tailwind CSS", "Figma"] },
+  {
+    label: "3D & MOTION",
+    items: [
+      { name: "Three.js", si: "threedotjs" },
+      { name: "R3F", mark: "R3F" },
+      { name: "GSAP", si: "gsap" },
+      { name: "Lenis", mark: "LE" },
+      { name: "Blender", si: "blender" },
+      { name: "Remotion", mark: "RM" },
+    ],
+  },
+  {
+    label: "VISION & ML",
+    items: [
+      { name: "MediaPipe", si: "mediapipe" },
+      { name: "TensorFlow", si: "tensorflow" },
+      { name: "OpenCV", si: "opencv" },
+      { name: "FastAPI", si: "fastapi" },
+      { name: "Flask", si: "flask" },
+      { name: "WebRTC", si: "webrtc" },
+    ],
+  },
+  {
+    label: "WEBGIS",
+    items: [
+      { name: "Mapbox GL", si: "mapbox" },
+      { name: "deck.gl", mark: "DK" },
+      { name: "Leaflet", si: "leaflet" },
+      { name: "PostGIS", mark: "PG" },
+      { name: "Express", si: "express" },
+      { name: "Zustand", mark: "ZU" },
+    ],
+  },
+  {
+    label: "WEB & DESIGN",
+    items: [
+      { name: "Next.js", si: "nextdotjs" },
+      { name: "React", si: "react" },
+      { name: "TypeScript", si: "typescript" },
+      { name: "Laravel", si: "laravel" },
+      { name: "Tailwind", si: "tailwindcss" },
+      { name: "Figma", si: "figma" },
+    ],
+  },
 ];
 
+// LinkedIn menarik logonya dari Simple Icons, jadi pakai monogram "IN".
 const channels = [
-  { index: "01", label: "WEBSITE" },
-  { index: "02", label: "EMAIL" },
-  { index: "03", label: "LINKEDIN" },
-  { index: "04", label: "INSTAGRAM" },
+  { index: "01", label: "WEBSITE", mark: { lucide: "globe" } },
+  { index: "02", label: "EMAIL", mark: { lucide: "mail" } },
+  { index: "03", label: "LINKEDIN", mark: { mark: "IN" } },
+  { index: "04", label: "INSTAGRAM", mark: { si: "instagram" } },
 ];
 
 /* ---------- Tulis file ---------- */

@@ -21,7 +21,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg">
-  <img src="assets/stack-light.svg" width="100%" alt="Stack and tools: Three.js, React Three Fiber, GSAP, Lenis, Blender, Remotion, MediaPipe, TensorFlow, FastAPI, Mapbox GL JS, deck.gl, PostGIS, Next.js, React, Laravel, Figma">
+  <img src="assets/stack-light.svg" width="100%" alt="Stack and tools: Three.js, React Three Fiber, GSAP, Lenis, Blender, Remotion, MediaPipe, TensorFlow, OpenCV, FastAPI, Flask, WebRTC, Mapbox GL, deck.gl, Leaflet, PostGIS, Express, Zustand, Next.js, React, TypeScript, Laravel, Tailwind CSS, Figma">
 </picture>
 
 <picture>
