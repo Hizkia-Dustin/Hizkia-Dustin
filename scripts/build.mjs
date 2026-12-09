@@ -639,7 +639,7 @@ for (const [mode, t] of Object.entries(THEMES)) {
   for (const p of projects) out(`exhibit-${p.id}`, exhibit(t, p, Number(p.id) * 13));
   out("stack", toolkit(t, stackGroups));
   out("contact", sectionHead(t, { marker: "03 / CONTACT — CHANNELS", word: "CONTACT", tail: "me.", note: "Usually replies fast", seed: 9 }));
-  for (const c of channels) out(`channel-${c.index}`, channel(t, c));
+  for (const c of channels) out(`link-${c.index}`, channel(t, c));
 }
 mkdirSync("brand", { recursive: true });
 for (const [mode, t] of Object.entries(THEMES)) writeFileSync(`brand/linkedin-banner-${mode}.svg`, linkedinBanner(t));

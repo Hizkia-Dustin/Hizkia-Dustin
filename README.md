@@ -35,8 +35,8 @@
 </picture>
 
 <p>
-  <a href="https://hizkia-sitepu.vercel.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/channel-01-dark.svg"><img src="assets/room/channel-01-light.svg" width="24%" alt="Website"></picture></a>
-  <a href="mailto:hizkiadustin471@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/channel-02-dark.svg"><img src="assets/room/channel-02-light.svg" width="24%" alt="Email"></picture></a>
-  <a href="https://www.linkedin.com/in/hizkia-dustin-sitepu-b77501312/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/channel-03-dark.svg"><img src="assets/room/channel-03-light.svg" width="24%" alt="LinkedIn"></picture></a>
-  <a href="https://www.instagram.com/hizkia_dst/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/channel-04-dark.svg"><img src="assets/room/channel-04-light.svg" width="24%" alt="Instagram"></picture></a>
+  <a href="https://hizkia-sitepu.vercel.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-01-dark.svg"><img src="assets/room/link-01-light.svg" width="24%" alt="Website"></picture></a>
+  <a href="mailto:hizkiadustin471@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-02-dark.svg"><img src="assets/room/link-02-light.svg" width="24%" alt="Email"></picture></a>
+  <a href="https://www.linkedin.com/in/hizkia-dustin-sitepu-b77501312/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-03-dark.svg"><img src="assets/room/link-03-light.svg" width="24%" alt="LinkedIn"></picture></a>
+  <a href="https://www.instagram.com/hizkia_dst/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-04-dark.svg"><img src="assets/room/link-04-light.svg" width="24%" alt="Instagram"></picture></a>
 </p>
