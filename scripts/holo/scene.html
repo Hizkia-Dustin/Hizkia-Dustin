@@ -1,0 +1,127 @@
+<!doctype html><meta charset="utf-8"><title>Hologram renderer</title><style>*{margin:0}body{background:transparent}</style>
+<script type="importmap">{"imports":{"three":"/app/node_modules/three/build/three.module.js","three/":"/app/node_modules/three/"}}</script>
+<script type="module">
+// Draws the portfolio's museum holograms (same models, same shader) on a transparent canvas, one frame at a time.
+import * as THREE from "three";
+import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { LANDMARKS, clean } from "/app/src/lib/bogor.mjs";
+
+const museum = await (await fetch("/app/src/lib/aboutStatues.mjs")).text();
+const pick = (name) => museum.match(new RegExp("const " + name + " = `([\\s\\S]*?)`;"))[1];
+const glsl = (name) => pick(name).replace("${SLIP}", pick("SLIP"));
+const swap = (text, from, to) => { if (!text.includes(from)) throw new Error("museum shader changed: " + from); return text.replace(from, to); };
+const icons = await (await fetch("icons.json")).json();
+
+const THEME = {
+  dark: { body: "#4a1020", ink: "#ff4a6e", hot: "#ffa3b5", back: "#160508", block: "#1b080c", edge: "#ff2d5a", iconBody: "#7a1a33", face: "#ff4a70" },
+  light: { body: "#8a1a2d", ink: "#5a0d1b", hot: "#e32850", back: "#d79c9a", block: "#c3b8aa", edge: "#9c1128", iconBody: "#5a0d1b", face: "#b3203c" },
+};
+// The museum's colours mixed with the wall behind, so the picture needs no soft transparency. Lines and sweep close with the loop.
+let FRAGMENT = swap(glsl("HOLOGRAM_FRAGMENT"), "gl_FragColor = vec4(color, alpha);", "gl_FragColor = vec4(mix(uBack, color, alpha), 1.0);");
+FRAGMENT = swap(FRAGMENT, "uTime * 0.22", "uLoop * 4.0");
+FRAGMENT = swap(FRAGMENT, "uTime * 0.16", "uLoop");
+FRAGMENT = swap(FRAGMENT, "uniform vec3 uBody, uInk, uHot;", "uniform vec3 uBody, uInk, uHot, uBack, uFace; uniform float uLoop;");
+// Icons: the face carries the light, the sides keep the contour lines.
+const ICON = swap(FRAGMENT, "float alpha = clamp(", `float face = smoothstep(0.75, 0.95, abs(normalize(cross(dFdx(vLocal), dFdy(vLocal))).z));
+  color = mix(color, mix(uFace, uHot, 0.1 + 0.3 * h), face * (1.0 - edge));
+  float alpha = max(face, 0.0) > 0.5 ? scan : clamp(`);
+
+const norm = (g, height) => { g.computeBoundingBox(); const { min, max } = g.boundingBox, k = height / (max.y - min.y); g.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2); g.scale(k, k, k); g.computeBoundingBox(); return g; };
+const extrude = (paths, depth = 3.6) => {
+  const parts = [], svg = `<svg xmlns="http://www.w3.org/2000/svg">${paths.map((d) => `<path fill-rule="evenodd" d="${d}"/>`).join("")}</svg>`;
+  for (const p of new SVGLoader().parse(svg).paths) for (const shape of SVGLoader.createShapes(p)) parts.push(clean(new THREE.ExtrudeGeometry(shape, { depth, curveSegments: 10, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.22, bevelSegments: 2 })));
+  const g = mergeGeometries(parts); g.scale(1, -1, 1); return g;
+};
+const put = (g, x, y, z) => clean(g.translate(x, y, z));
+const box = (w, h, d, x, y, z) => put(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z);
+const gable = (w, h, d, x, y, z) => { const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]); return put(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }), x, y, z - d / 2); };
+const MODELS = {
+  ...LANDMARKS,
+  // a back seen from the side: the S of the spine, vertebra by vertebra, from the pelvis to the skull
+  spine() {
+    const parts = [], n = 13;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), a = t * Math.PI * 2.05 - 0.5, y = 0.5 + t * 2.3, bend = Math.sin(a) * 0.26 + (t > 0.8 ? (t - 0.8) * 0.8 : 0), r = 0.27 - 0.11 * t;
+      const lean = -Math.cos(a) * 0.32, body = new THREE.CylinderGeometry(r, r * 1.06, 0.13, 22); body.rotateZ(lean); parts.push(put(body, bend, y, 0));
+      const spike = new THREE.ConeGeometry(0.075, 0.42 - 0.14 * t, 10); spike.rotateZ(Math.PI / 2 + 0.4); parts.push(put(spike, bend - r - 0.14, y - 0.05, 0));
+      for (const side of [-1, 1]) { const wing = new THREE.ConeGeometry(0.06, 0.24, 10); wing.rotateX(side * Math.PI / 2); parts.push(put(wing, bend - 0.04, y, side * (r + 0.09))); }
+    }
+    const skull = new THREE.SphereGeometry(0.42, 28, 22); skull.scale(1.12, 1, 0.86); parts.push(put(skull, 0.36, 3.3, 0));
+    parts.push(put(new THREE.BoxGeometry(0.36, 0.2, 0.34), 0.58, 2.96, 0));
+    const pelvis = new THREE.TorusGeometry(0.34, 0.15, 14, 30); pelvis.rotateX(Math.PI / 2 - 0.3); pelvis.scale(1, 1.25, 1.3); parts.push(put(pelvis, 0, 0.26, 0));
+    return mergeGeometries(parts);
+  },
+  // a pin over the rings of the place it marks
+  pin() {
+    const line = []; for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 0.63; line.push(new THREE.Vector2(0.62 * Math.sin(a), 1.75 + 0.62 * Math.cos(a))); } line.push(new THREE.Vector2(0.02, 0.18));
+    const parts = [clean(new THREE.LatheGeometry(line, 40))];
+    const hole = new THREE.TorusGeometry(0.24, 0.07, 12, 32); parts.push(put(hole, 0, 1.78, 0.6));
+    for (const r of [0.45, 0.8, 1.15]) { const ring = new THREE.TorusGeometry(r, 0.03, 8, 60); ring.rotateX(Math.PI / 2); parts.push(put(ring, 0, 0.04, 0)); }
+    return mergeGeometries(parts);
+  },
+  church() {
+    const parts = [box(1.3, 1, 2, 0, 0, -0.4), gable(1.5, 0.75, 2.1, 0, 1, -0.4), box(0.62, 2, 0.62, 0, 0, 0.75)];
+    const spire = new THREE.ConeGeometry(0.5, 1.05, 4); spire.rotateY(Math.PI / 4); parts.push(put(spire, 0, 2.52, 0.75));
+    parts.push(box(0.06, 0.5, 0.06, 0, 3, 0.75), box(0.3, 0.06, 0.06, 0, 3.24, 0.75));
+    const door = new THREE.Shape(); door.moveTo(-0.15, 0); door.lineTo(0.15, 0); door.lineTo(0.15, 0.4); door.absarc(0, 0.4, 0.15, 0, Math.PI); parts.push(put(new THREE.ExtrudeGeometry(door, { depth: 0.06, bevelEnabled: false }), 0, 0, 1.05));
+    const rose = new THREE.TorusGeometry(0.15, 0.035, 10, 26); parts.push(put(rose, 0, 1.5, 1.07));
+    for (const s of [-1, 1]) for (const z of [-1.1, -0.5, 0.1]) parts.push(box(0.05, 0.5, 0.2, s * 0.67, 0.28, z));
+    return mergeGeometries(parts);
+  },
+  mail: () => extrude(icons.mail, 7),
+  globe() {
+    const parts = []; for (let i = 0; i < 4; i++) { const g = new THREE.TorusGeometry(1, 0.1, 10, 48); g.rotateY((i * Math.PI) / 4); parts.push(clean(g)); }
+    for (const y of [-0.55, 0, 0.55]) { const g = new THREE.TorusGeometry(Math.sqrt(1 - y * y), 0.1, 10, 48); g.rotateX(Math.PI / 2); parts.push(put(g, 0, y, 0)); }
+    return mergeGeometries(parts);
+  },
+};
+
+const seedOf = () => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+document.body.append(renderer.domElement);
+let now = null;
+
+// { w, h, theme, view: { fov, z, y, at }, rebuild, items: [{ model | icon, height, x, y, z, yaw, sway, plinth }] }
+window.stage = ({ w, h, theme, view, rebuild, items }) => {
+  const c = THEME[theme], scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(view.fov, w / h, 0.1, 200), rand = seedOf();
+  renderer.setSize(w, h); renderer.setClearColor(0, 0);
+  const time = { value: 0 }, loop = { value: 0 }, color = (v) => ({ value: new THREE.Color(v) });
+  const all = items.map((o, i) => {
+    let g = o.icon ? extrude(icons[o.icon]) : MODELS[o.model](); if (o.turn) g.rotateY(o.turn); norm(g, o.height);
+    const wide = g.boundingBox.max.x - g.boundingBox.min.x; if (o.max && wide > o.max) { const k = o.max / wide; g.scale(k, k, k); g.computeBoundingBox(); }
+    const { min, max } = g.boundingBox, pw = max.x - min.x + 0.16, pd = max.z - min.z + 0.16, flat = !!o.icon, tall = max.y;
+    const u = { uTime: time, uLoop: loop, uInk: color(o.bright ? c.hot : c.ink), uBody: color(o.bright ? c.face : flat ? c.iconBody : c.body), uHot: color(c.hot), uBack: color(c.back), uFace: color(c.face), uGlitch: { value: 0 }, uSeed: { value: i * 0.37 }, uBuild: { value: 1 }, uHeight: { value: tall }, uBase: { value: new THREE.Vector2(pw, Math.max(pd, 0.5)) }, uPixel: { value: view.grain || 1 } };
+    const f = new THREE.Group(); f.position.set(o.x || 0, o.icon ? (o.y || 0) - tall / 2 : (o.plinth || 0) + (o.y || 0), o.z || 0);
+    for (const solid of [1, 0]) { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...u, uSolid: { value: solid } }, vertexShader: glsl("HOLOGRAM_VERTEX"), fragmentShader: flat ? ICON : FRAGMENT, side: THREE.DoubleSide, transparent: true, colorWrite: !solid, depthWrite: !!solid })); m.renderOrder = 2 - solid; f.add(m); }
+    if (rebuild) {
+      const p = g.getAttribute("position"), at = [], seed = []; for (let k = 0; k < 1800; k++) { const v = Math.floor(rand() * p.count); at.push(p.getX(v), p.getY(v), p.getZ(v)); seed.push(rand(), rand(), rand()); }
+      const dust = new THREE.BufferGeometry(); dust.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); dust.setAttribute("seed", new THREE.Float32BufferAttribute(seed, 3));
+      const points = new THREE.Points(dust, new THREE.ShaderMaterial({ uniforms: u, vertexShader: glsl("GRAIN_VERTEX"), fragmentShader: glsl("GRAIN_FRAGMENT"), transparent: true, depthWrite: false })); points.renderOrder = 3; points.frustumCulled = false; f.add(points);
+    }
+    scene.add(f);
+    if (o.plinth) { const b = new THREE.BoxGeometry(o.padW || pw, o.plinth, o.padD || pd), solid = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: c.block })), rim = new THREE.LineSegments(new THREE.EdgesGeometry(b), new THREE.LineBasicMaterial({ color: c.edge })); for (const m of [solid, rim]) { m.position.set(o.x || 0, o.plinth / 2 + (o.y || 0) - 0.03, o.z || 0); m.rotation.y = o.yaw || 0; scene.add(m); } }
+    return { o, u, f, tall, pw, pd };
+  });
+  // Stand back just far enough for the whole figure, however far it turns.
+  const { o, tall, pw, pd } = all[0], k = Math.tan((view.fov * Math.PI) / 360), high = tall + (o.plinth || 0), aim = o.plinth ? high / 2 : 0;
+  let half = 0; for (let a = (o.yaw || 0) - o.sway; a <= (o.yaw || 0) + o.sway + 0.01; a += o.sway / 6) half = Math.max(half, (Math.abs(Math.cos(a)) * pw + Math.abs(Math.sin(a)) * pd) / 2);
+  const back = (Math.max((high * (o.plinth ? 0.61 : 0.56)) / k, (half * 1.06) / (k * (w / h))) + pd / 2) * (o.zoom || 1);
+  camera.position.set(0, aim + (o.plinth ? back * 0.15 : 0), back); camera.lookAt(0, aim, 0);
+  now?.scene.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); });
+  now = { scene, camera, time, loop, all, rebuild };
+  return renderer.info.programs?.length ?? 0;
+};
+// One loop. Frame 0 is the finished figure, so it also works where the animation does not play.
+window.frame = (t, T) => {
+  const { scene, camera, time, loop, all, rebuild } = now; time.value = t; loop.value = t / T;
+  all.forEach(({ o, u, f }, i) => {
+    const gone = T * 0.56 + (o.delay || 0), b = rebuild ? Math.min(1, Math.max(0, t < gone ? (gone - t) / 0.7 : (t - gone - 0.15) / 2)) : 1;
+    u.uBuild.value = b; f.visible = b > 0.001; f.rotation.y = (o.yaw || 0) + (o.sway ?? 0.5) * Math.sin((t / T) * Math.PI * 2 + (o.phase ?? i * 0.7));
+    const beat = t * 0.55 + i * 0.41, chance = Math.abs(Math.sin(Math.floor(beat) * 91.7 + i * 13.1)), burst = t > 0.4 && t < T - 0.3 && beat % 1 < 0.1 && chance > 0.35;
+    u.uGlitch.value = Math.max(burst ? 0.4 : 0, b < 1 ? 0.5 * (1 - b) + 0.12 : 0) * (o.icon ? 0.5 : 1);
+  });
+  renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png");
+};
+window.ready = true;
+</script>

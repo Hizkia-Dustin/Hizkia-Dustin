@@ -1,16 +1,12 @@
 // Generate plate SVG untuk README profil, dark + light, dengan identitas porto (museum / editorial).
-// Teks display (Bagke, Georgia italic) diubah jadi path lewat opentype.js supaya tampil sama di semua device;
-// teks kecil tetap <text> dengan fallback font sistem.
+// Semua huruf diubah jadi path lewat opentype.js supaya tampil sama di semua device. Hologramnya dari scripts/holo/render.mjs.
 // Jalankan: node scripts/build.mjs
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { SCENES, STACKS } from "./holo/scenes.mjs";
 
 const require = createRequire(import.meta.url);
 const opentype = require("opentype.js");
-// Ikon brand: Simple Icons (CC0). Ikon generik: Lucide (ISC). Dua-duanya viewBox 24.
-const simpleIcons = require("simple-icons");
-const LUCIDE_DIR = "node_modules/lucide-static/icons/";
-
 const FONT_BAGKE = process.env.FONT_BAGKE ?? "../porto-app/public/fonts/BagkeMere-Regular.otf";
 const FONT_SERIF_ITALIC = process.env.FONT_SERIF_ITALIC ?? "C:/Windows/Fonts/georgiai.ttf";
 const FONT_SERIF = process.env.FONT_SERIF ?? "C:/Windows/Fonts/georgia.ttf";
@@ -60,7 +56,6 @@ const THEMES = {
 };
 
 const MONO = "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-const SERIF = "Georgia, 'Times New Roman', serif";
 const EASE = "cubic-bezier(.22,1,.36,1)";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -71,13 +66,6 @@ function textPath(font, text, x, y, size) {
 }
 function width(font, text, size) {
   return font.getAdvanceWidth(text, size, { kerning: true });
-}
-// Satu path per huruf, untuk animasi naik bertingkat.
-function glyphPaths(font, text, x, y, size) {
-  return font
-    .getPaths(text, x, y, size, { kerning: true })
-    .map((p) => p.toPathData(2))
-    .filter((d) => d.length > 0);
 }
 const capHeight = (font, size) => (font.tables.os2.sCapHeight / font.unitsPerEm) * size;
 
@@ -100,21 +88,6 @@ function wrap(font, text, size, maxWidth) {
   if (line) lines.push(line);
   return lines;
 }
-function wrapMono(text, size, spacing, maxWidth) {
-  const max = Math.floor(maxWidth / (size * 0.6 + spacing));
-  const lines = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && next.length > max) {
-      lines.push(line);
-      line = word;
-    } else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
 function svg(w, h, t, body, { style = "", defs = "" } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">
 <defs>
@@ -142,31 +115,6 @@ function stars(w, h, count, seed = 7) {
     out += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="#f3e9e2" opacity="${r2(o)}"/>`;
   }
   return out;
-}
-
-// Ikon dalam kotak size×size di (x, y), satu warna seperti cap di katalog museum.
-// { si } = Simple Icons slug, { lucide } = nama ikon Lucide, { mark } = monogram Bagke
-// untuk alat yang tidak punya logo di library (atau logonya ditarik pemiliknya).
-function icon(spec, x, y, size, color) {
-  const k = size / 24;
-  if (spec.si) {
-    const key = "si" + spec.si[0].toUpperCase() + spec.si.slice(1);
-    const ic = simpleIcons[key];
-    if (!ic) throw new Error(`Simple Icons tidak punya "${spec.si}"`);
-    return `<path transform="translate(${r2(x)} ${r2(y)}) scale(${r2(k)})" d="${ic.path}" fill="${color}"/>`;
-  }
-  if (spec.lucide) {
-    const inner = readFileSync(`${LUCIDE_DIR}${spec.lucide}.svg`, "utf8")
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<svg[\s\S]*?>/, "")
-      .replace(/<\/svg>/, "")
-      .trim();
-    return `<g transform="translate(${r2(x)} ${r2(y)}) scale(${r2(k)})" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
-  }
-  const fs = Math.min((size * 0.7) / capHeight(bagke, 1), size / width(bagke, spec.mark, 1));
-  const w = width(bagke, spec.mark, fs);
-  const base = y + size / 2 + capHeight(bagke, fs) / 2;
-  return `<path d="${textPath(bagke, spec.mark, x + (size - w) / 2, base, fs)}" fill="${color}"/>`;
 }
 
 /* ---------- Ruangan 3D ----------
@@ -284,217 +232,125 @@ function extrude(font, text, x, base, size, t, { vx, vy, depth = 0.05, steps = 1
 ${faces}` };
 }
 
-// Label hitam seperti "02 / ABOUT — PROFILE" di porto.
-function tag(text, x, y, t, { size = 11, spacing = 2.8 } = {}) {
-  const w = monoWidth(text, size, spacing) + 28;
-  return `<rect x="${r2(x)}" y="${r2(y - size - 9)}" width="${r2(w)}" height="${r2(size + 18)}" fill="#0d0405" opacity=".92"/>
-${mono(text, x + 14, y, { size, fill: "#f3e9e2", spacing })}`;
+/* ---------- Hologram ----------
+   Gambar bergerak dari scripts/holo/render.mjs, ditanam di dalam plate. Frame pertamanya sudah utuh, dan versi
+   diam dipakai kalau pengunjung meminta gerak dikurangi. */
+const modeOf = (t) => Object.keys(THEMES).find((mode) => THEMES[mode] === t);
+function hologram(t, name, x, y, w, h) {
+  const image = (file, cls) => `<image class="${cls}" x="${r2(x)}" y="${r2(y)}" width="${w}" height="${h}" href="data:image/webp;base64,${readFileSync(`holo/${file}-${modeOf(t)}.webp`).toString("base64")}"/>`;
+  return `<style>.hs{display:none}@media (prefers-reduced-motion:reduce){.hm{display:none}.hs{display:inline}}</style>${image(name, "hm")}${image(`${name}-still`, "hs")}`;
 }
 
-// Penanda section kecil: "01 — WORK" + garis tipis, sama dengan porto.
-function eyebrow(text, x, y, t) {
-  const w = monoWidth(text, 13, 2.8);
-  return mono(text, x, y, { fill: t.accent, spacing: 2.8 }) + `<line x1="${r2(x + w + 10)}" y1="${y - 4.5}" x2="${r2(x + w + 74)}" y2="${y - 4.5}" stroke="${t.accent}" stroke-width="1"/>`;
+/* ---------- Tata letak ----------
+   Satu gagasan per panel: judul dan satu kalimat di kiri, satu hologram besar berdiri di lantai kanan, sisanya kosong.
+   Satuan px plate; versi HP (m) digambar ulang supaya hurufnya tetap terbaca di layar 390 px. */
+const GAP = 22;
+const copy = (text, x, y, size, fill) => `<path class="ex" style="animation-delay:900ms" d="${textPath(serif, text, x, y, size)}" fill="${fill}"/>`;
+const middle = (text, cx, y, size, fill) => copy(text, cx - width(serif, text, size) / 2, y, size, fill);
+const arrow = (t, x, y, size) => `<path d="M${x} ${y + size}L${x + size} ${y}M${r2(x + size * 0.3)} ${y}H${x + size}V${r2(y + size * 0.7)}" fill="none" stroke="${t.ink}" stroke-width="3"/>`;
+// Hologram berdiri dengan kaki di (cx, bottom).
+function stand(t, name, cx, bottom, scale = 1) {
+  const { w, h } = SCENES[name];
+  return hologram(t, name, cx - (w * scale) / 2, bottom - h * scale, r2(w * scale), r2(h * scale));
+}
+// Potongan ke-i dari n dalam satu baris; celahnya digambar di dalam gambar supaya tepi luarnya rata dengan panel.
+function slice(cell, H, i, n, draw) {
+  const w = cell - (GAP * (n - 1)) / n;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${cell}" height="${H}" viewBox="0 0 ${cell} ${H}"><g transform="translate(${r2((GAP * i) / n)} 0)">${draw(w)}</g></svg>\n`;
 }
 
-/* ---------- Header: lobi ruangan, nama sebagai blok huruf raksasa ---------- */
-function header(t) {
-  const W = 1200;
-  const H = 640;
-  const M = 72;
-  const VX = W / 2;
-  const VY = 150;
-  const name = "HIZKIA DUSTIN";
-  const nameSize = (W - M * 2) / width(bagke, name, 1);
-  const nameBase = 240 + capHeight(bagke, nameSize);
-  const rm = room(t, W, H, { s: 0.34, vx: VX, vy: VY, rings: 6, cols: 16, rows: 5, dust: 30, seed: 11 });
-  const nameBlock = extrude(bagke, name, M, nameBase, nameSize, t, { vx: VX, vy: VY, depth: 0.05, steps: 12, delay: 500 });
-
-  const surname = "Sitepu.";
-  const surSize = 118;
-  const surBase = nameBase + 148;
-  const surWidth = width(serifItalic, surname, surSize);
-
-  // Callout: titik → garis 45° turun → label tipografis, mengarah ke situs.
-  const dotX = M + surWidth + 46;
-  const dotY = surBase - 78;
-  const lead = 58;
-  const labelX = dotX + lead;
-  const labelY = dotY + lead;
-  const labelWord = "PORTFOLIO";
-  const labelSize = 40;
-  const labelW = width(bagke, labelWord, labelSize);
-
-  const desc = ["Creative developer building", "web 3D, computer vision,", "WebGIS and motion pieces."];
-  const descSize = 19;
-
-  const style = `
-.c{animation:rise .9s ${EASE} both}
-.eb{animation:reveal .7s .3s ${EASE} both}
-.sur{animation:fadeUp .9s 1s ${EASE} both}
-.desc{animation:fade .8s 1.25s ease both}
-.dot{animation:fade .3s 1.5s ease both}
-.ping{transform-box:fill-box;transform-origin:center;animation:ping 1.6s 1.8s ${EASE} infinite}
-.lead{stroke-dasharray:90;animation:draw .5s 1.6s ${EASE} both}
-.lab{animation:fadeUp .6s 1.85s ${EASE} both}
-.under{stroke-dasharray:${Math.ceil(labelW + 10)};animation:draw .6s 2s ${EASE} both}
-@keyframes rise{from{opacity:0;transform:translateY(60px)}}
-@keyframes draw{from{stroke-dashoffset:1100}}
-@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}}
-@keyframes fade{from{opacity:0}}
-@keyframes ping{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}`;
-
-  const body = `
-${rm.body}
-<path d="${textPath(bagke, "HZ", M, 74, 26)}" fill="${t.ink}"/>
-${mono("Portfolio 2026", W - M, 70, { fill: t.muted, anchor: "end" })}
-<g class="eb">${tag("00 / INDEX — CREATIVE DEVELOPER", M, 196, t)}</g>
-${nameBlock.body}
-<path class="sur" d="${textPath(serifItalic, surname, M, surBase, surSize)}" fill="${t.accent}"/>
-<g class="desc">
-${desc.map((line, i) => `<text x="${W - M}" y="${r2(surBase - 52 + i * 28)}" font-family="${SERIF}" font-size="${descSize}" fill="${t.ink}" text-anchor="end">${esc(line)}</text>`).join("\n")}
-</g>
-<g class="dot">
-<circle cx="${r2(dotX)}" cy="${r2(dotY)}" r="5" fill="${t.accent}"/>
-<circle class="ping" cx="${r2(dotX)}" cy="${r2(dotY)}" r="10" fill="none" stroke="${t.accent}"/>
-</g>
-<line class="lead" x1="${r2(dotX)}" y1="${r2(dotY)}" x2="${r2(labelX)}" y2="${r2(labelY)}" stroke="${t.ink}"/>
-<line class="under" x1="${r2(labelX)}" y1="${r2(labelY)}" x2="${r2(labelX + labelW + 10)}" y2="${r2(labelY)}" stroke="${t.ink}"/>
-<g class="lab">
-${mono("VISIT", labelX + 4, labelY + 22, { size: 11, fill: t.accent, spacing: 2.6 })}
-<path d="${textPath(bagke, labelWord, labelX + 4, labelY + 22 + 8 + capHeight(bagke, labelSize), labelSize)}" fill="${t.ink}"/>
-${mono("hizkia-sitepu.vercel.app ↗", labelX + 4, labelY + 22 + 8 + capHeight(bagke, labelSize) + 22, { size: 11, fill: t.muted, spacing: 1.6 })}
-</g>`;
-  return svg(W, H, t, body, { style, defs: rm.defs + nameBlock.defs });
+/* ---------- Hero: Tugu Kujang berdiri di antara nama ---------- */
+function hero(t, m) {
+  const [W, H] = m ? [600, 760] : [1200, 680];
+  const [vx, vy] = [W / 2, m ? 250 : 250];
+  const rm = room(t, W, H, { s: 0.4, vx, vy, rings: 6, cols: m ? 10 : 16, rows: 6, dust: m ? 14 : 26, seed: 11 });
+  const say = (word, x, base, size, delay) => extrude(bagke, word, x, base, size, t, { vx, vy, depth: 0.05, steps: 12, delay });
+  if (m) {
+    const size = 500 / width(bagke, "HIZKIA DUSTIN", 1);
+    const name = say("HIZKIA DUSTIN", 50, 582, size, 400);
+    return svg(W, H, t, `${rm.body}
+${stand(t, "tugu", 300, 496, 0.86)}
+${stand(t, "rusa", 118, 486, 0.86)}
+${stand(t, "angkot", 482, 486, 0.68)}
+${name.body}
+${middle("Front-End Developer", vx, 648, 34, t.ink)}
+${middle("& UI/UX Designer", vx, 694, 34, t.ink)}`, { defs: rm.defs + name.defs });
+  }
+  const M = 76;
+  const gate = 212; // tempat Tugu di antara dua kata
+  const size = (W - M * 2 - gate) / (width(bagke, "HIZKIA", 1) + width(bagke, "DUSTIN", 1));
+  const base = 400;
+  const cx = W / 2;
+  const first = say("HIZKIA", cx - gate / 2 - width(bagke, "HIZKIA", size), base, size, 400);
+  const last = say("DUSTIN", cx + gate / 2, base, size, 600);
+  return svg(W, H, t, `${rm.body}
+${first.body}
+${last.body}
+${stand(t, "tugu", cx, 552)}
+${stand(t, "rusa", 176, 664, 0.9)}
+${stand(t, "angkot", 1016, 664, 0.86)}
+${middle("Front-End Developer & UI/UX Designer", cx, 622, 32, t.ink)}`, { defs: rm.defs + first.defs + last.defs });
 }
 
-/* ---------- Kepala section: ruangan dangkal, judul berdiri sebagai blok huruf ---------- */
-function sectionHead(t, { marker, word, tail, note, seed = 3 }) {
-  const W = 1200;
-  const H = 270;
-  const VX = W / 2;
-  const VY = 118;
-  const rm = room(t, W, H, { s: 0.74, vx: VX, vy: VY, rings: 4, cols: 16, rows: 3, dust: 14, seed });
-  const M = rm.back.x + 36;
-  const size = 96;
-  const base = rm.back.y + 72 + capHeight(bagke, size);
-  const wordW = width(bagke, word, size);
-  const block = extrude(bagke, word, M, base, size, t, { vx: VX, vy: VY, depth: 0.045, steps: 9, delay: 450 });
-  const body = `
-${rm.body}
-${tag(marker, M, rm.back.y + 42, t)}
-${note ? mono(note, rm.back.x + rm.back.w - 36, rm.back.y + 42, { fill: t.muted, anchor: "end", spacing: 1.4, size: 12 }) : ""}
-${block.body}
-<path class="ex" style="animation-delay:900ms" d="${textPath(serifItalic, tail, M + wordW + 30, base, size * 0.98)}" fill="${t.accent}"/>`;
-  return svg(W, H, t, body, { defs: rm.defs + block.defs });
+/* ---------- Panel: judul + satu kalimat + satu hologram ---------- */
+function panel(t, m, { title, text = "", holo, scale = 1, seed, link }) {
+  const [W, pad, size, body] = m ? [600, 60, 72, 31] : [1200, 156, 98, 30];
+  const { w, h } = SCENES[holo];
+  const lines = text ? wrap(serif, text, body, m ? W - pad * 2 : 500) : [];
+  const cap = capHeight(bagke, size);
+  const lead = body * 1.42;
+  const tall = cap + (lines.length ? 68 + (lines.length - 1) * lead : 0);
+  const k = m ? scale * 0.86 : scale;
+  const H = Math.round(m ? 68 + tall + 24 + h * k + 26 : h * k + 74);
+  const [vx, vy] = [W / 2, H * 0.4];
+  const rm = room(t, W, H, { s: m ? 0.88 : 0.8, vx, vy, rings: 4, cols: m ? 9 : 16, rows: 4, dust: 12, seed });
+  const base = (m ? 68 : (H - tall) / 2 - 6) + cap;
+  const head = extrude(bagke, title, pad, base, Math.min(size, (W - pad * 2 - (m ? 60 : 0)) / width(bagke, title, 1)), t, { vx, vy, depth: 0.045, steps: 9, delay: 300 });
+  return svg(W, H, t, `${rm.body}
+${stand(t, holo, m ? W - pad - (w * k) / 2 : 905, H - 24, k)}
+${head.body}
+${lines.map((line, i) => copy(line, pad, base + 68 + i * lead, body, t.ink)).join("\n")}
+${link ? arrow(t, W - (m ? 62 : 74), 44, m ? 24 : 22) : ""}`, { defs: rm.defs + head.defs });
 }
 
-/* ---------- Plate exhibit: tiap project = satu vitrine kecil ---------- */
-function exhibit(t, p, seed) {
-  const W = 600;
-  const H = 440;
-  const VX = W / 2;
-  const VY = 210;
-  const rm = room(t, W, H, { s: 0.86, vx: VX, vy: VY, rings: 4, cols: 10, rows: 4, dust: 8, seed });
-  const M = 66;
-  const inner = W - M * 2;
-  const bb = rm.back.y + rm.back.h;
-  const titleSize = Math.min(60, inner / width(bagke, p.title, 1));
-  const titleBase = 142 + capHeight(bagke, titleSize);
-  const insight = wrap(serif, p.insight, 17, inner).slice(0, 4);
-  const insightTop = titleBase + 46;
-  const stack = wrapMono(p.stack.join(" / "), 11, 1.2, inner);
-  const stackTop = insightTop + (insight.length - 1) * 26 + 38;
-  const title = extrude(bagke, p.title, M, titleBase, titleSize, t, { vx: VX, vy: VY, depth: 0.05, steps: 6, delay: 400 });
-  const body = `
-${rm.body}
-<rect x="${M}" y="56" width="10" height="10" fill="${p.color}"/>
-${mono(p.id, M + 20, 66, { fill: t.accent })}
-${mono(p.year, W - M, 66, { fill: t.muted, anchor: "end", spacing: 1.2, size: 12 })}
-<line x1="${M}" y1="88" x2="${W - M}" y2="88" stroke="${t.line}"/>
-${mono(p.category, M, 124, { fill: t.muted, size: 12, spacing: 1.4 })}
-${title.body}
-${insight.map((line, i) => `<text x="${M}" y="${r2(insightTop + i * 26)}" font-family="${SERIF}" font-size="17" fill="${t.ink}">${esc(line)}</text>`).join("\n")}
-${stack.map((line, i) => mono(line, M, stackTop + i * 18, { size: 11, fill: t.muted, spacing: 1.2 })).join("\n")}
-<line x1="${M}" y1="${r2(bb - 50)}" x2="${W - M}" y2="${r2(bb - 50)}" stroke="${t.line}"/>
-${mono(p.role, M, bb - 22, { size: 11, fill: t.muted, spacing: 1.2 })}
-${mono(p.link ? "Live site ↗" : "Case study ↗", W - M, bb - 22, { size: 12, fill: t.accent, spacing: 1.6, anchor: "end" })}`;
-  return svg(W, H, t, body, { defs: rm.defs + title.defs });
+/* ---------- Proyek: satu vitrin, benda di tengah, lalu nama dan teknologi yang dipakai ---------- */
+function exhibit(t, m, p, i) {
+  const [cell, H, k] = m ? [300, 388, 0.62] : [600, 610, 1];
+  return slice(cell, H, i % 2, 2, (W) => {
+    const [vx, vy, pad] = [W / 2, H * 0.3, m ? 20 : 40];
+    const rm = room(t, W, H, { s: 0.58, vx, vy, rings: 4, cols: 8, rows: 4, dust: 6, seed: (i + 1) * 13 });
+    const size = Math.min(m ? 36 : 54, (W - pad * 2) / width(bagke, p.title, 1));
+    const lines = wrap(serif, p.line, m ? 23 : 26, W - pad * 2);
+    const base = m ? 242 : 400;
+    const stack = STACKS[p.id], step = (W - pad * 2) / stack.length;
+    const head = extrude(bagke, p.title, pad, base, size, t, { vx, vy, depth: 0.04, steps: 6, delay: 300 });
+    return svg(W, H, t, `${rm.body}
+${stand(t, p.holo, vx, m ? 208 : 338, k)}
+${head.body}
+${lines.map((line, n) => copy(line, pad, base + (m ? 32 : 42) + n * 29, m ? 23 : 26, t.ink)).join("\n")}
+${stack.map(([name, slug], n) => {
+      const cx = pad + step * (n + 0.5);
+      return m ? stand(t, slug, cx, 366, 0.56) : stand(t, slug, cx, 548, 0.84) + middle(name, cx, 576, 21, t.ink);
+    }).join("\n")}
+${arrow(t, r2(W - (m ? 38 : 56)), m ? 22 : 34, m ? 16 : 20)}`, { defs: rm.defs + head.defs });
+  });
 }
 
-/* ---------- Stack & tools ---------- */
-// Tiap kelompok = satu laci katalog di dinding belakang: nomor laci + nama di kiri, deretan cap di kanan.
-function toolkit(t, groups) {
-  const W = 1200;
-  const size = 96;
-  const rowH = 112;
-  const base = 132 + capHeight(bagke, size);
-  const top = base + 56;
-  const H = top + groups.length * rowH + 112;
-  const VX = W / 2;
-  const VY = H / 2;
-  const rm = room(t, W, H, { s: 0.9, vx: VX, vy: VY, rings: 4, cols: 18, rows: 6, dust: 22, seed: 23 });
-  const M = 96;
-  const cellsX = M + 290;
-  const perRow = Math.max(...groups.map((g) => g.items.length));
-  const cellW = (W - M - cellsX) / perRow;
-  const iconSize = 30;
-  const rows = groups
-    .map((g, r) => {
-      const y = top + r * rowH;
-      const labelSize = Math.min(28, 240 / width(bagke, g.label, 1));
-      const cells = g.items
-        .map((item, i) => {
-          const x = cellsX + i * cellW;
-          return `<g class="ex" style="animation-delay:${700 + r * 120 + i * 40}ms">${icon(item, x, y + 26, iconSize, t.ink)}
-${mono(item.name, x, y + 86, { size: 11, fill: t.muted, spacing: 0.4 })}</g>`;
-        })
-        .join("\n");
-      return `<line x1="${M}" y1="${y}" x2="${W - M}" y2="${y}" stroke="${t.line}"/>
-${mono(`S.0${r + 1}`, M, y + 34, { size: 11, fill: t.accent, spacing: 2.4 })}
-<path d="${textPath(bagke, g.label, M, y + 46 + capHeight(bagke, labelSize), labelSize)}" fill="${t.ink}"/>
-${mono(`${String(g.items.length).padStart(2, "0")} pieces`, M, y + 94, { size: 10, fill: t.muted, spacing: 1.6 })}
-${cells}`;
-    })
-    .join("\n");
-  const bottom = top + groups.length * rowH;
-  const title = extrude(bagke, "STACK", M, base, size, t, { vx: VX, vy: VY, depth: 0.05, steps: 9, delay: 450 });
-  const body = `
-${rm.body}
-${tag("02 / STACK — TOOLS", M, 92, t)}
-${mono("Daily drivers, sorted by drawer", W - M, 92, { fill: t.muted, anchor: "end", spacing: 1.4, size: 12 })}
-${title.body}
-<path class="ex" style="animation-delay:900ms" d="${textPath(serifItalic, "& tools.", M + width(bagke, "STACK", size) + 30, base, size * 0.98)}" fill="${t.accent}"/>
-${rows}
-<line x1="${M}" y1="${bottom}" x2="${W - M}" y2="${bottom}" stroke="${t.line}"/>
-${mono("Marks: Simple Icons (CC0) / type monogram where no logo exists", W - M, bottom + 34, { size: 10, fill: t.muted, spacing: 1.2, anchor: "end" })}`;
-  return svg(W, H, t, body, { defs: rm.defs + title.defs });
-}
-
-/* ---------- Kanal kontak: pintu kecil, ikon + label di dinding belakang ---------- */
-function channel(t, { index, label, mark }) {
-  const W = 300;
-  const H = 120;
-  const rm = room(t, W, H, { s: 0.8, vx: W / 2, vy: 58, rings: 3, cols: 8, rows: 2, dust: 4, seed: Number(index) * 7 });
-  // Ikon + label + panah dihitung sebagai satu grup lalu ditaruh tepat di tengah dinding belakang.
-  const iconSize = 22;
-  const gap = 12;
-  const arrowW = 12;
-  const labelSize = Math.min(24, (rm.back.w - iconSize - gap * 2 - arrowW - 24) / width(bagke, label, 1));
-  const labelW = width(bagke, label, labelSize);
-  const groupW = iconSize + gap + labelW + gap + arrowW;
-  const x = (W - groupW) / 2;
-  const labelX = x + iconSize + gap;
-  const base = 80;
-  const indexW = monoWidth(index, 10, 2.4) - 2.4;
-  const body = `
-${rm.body}
-${mono(index, (W - indexW) / 2, 42, { size: 10, fill: t.accent, spacing: 2.4 })}
-${icon(mark, x, base - capHeight(bagke, labelSize) / 2 - iconSize / 2, iconSize, t.accent)}
-<path d="${textPath(bagke, label, labelX, base, labelSize)}" fill="${t.ink}"/>
-${mono("↗", labelX + labelW + gap, base - 2, { size: 14, fill: t.ink, spacing: 0 })}`;
-  return svg(W, H, t, body, { defs: rm.defs });
+/* ---------- Kontak: empat pintu ---------- */
+function door(t, m, c, i) {
+  const [cell, H] = m ? [300, 250] : [300, 124];
+  return slice(cell, H, i, 4, (W) => {
+    const rm = room(t, W, H, { s: 0.82, vx: W / 2, vy: H / 2, rings: 3, cols: 6, rows: 3, dust: 3, seed: (i + 1) * 7 });
+    if (m) return svg(W, H, t, `${rm.body}
+${stand(t, c.holo, W / 2, 158, 1.05)}
+${middle(c.label, W / 2, 200, 38, t.ink)}`, { defs: rm.defs });
+    const size = 28;
+    const labelW = width(serif, c.label, size);
+    const x = (W - (64 + 12 + labelW)) / 2;
+    return svg(W, H, t, `${rm.body}
+${stand(t, c.holo, x + 32, H / 2 + 34, 68 / 110)}
+${copy(c.label, x + 76, H / 2 + 9, size, t.ink)}`, { defs: rm.defs });
+  });
 }
 
 /* ---------- Banner LinkedIn 1584×396 ----------
@@ -525,122 +381,62 @@ ${mono("hizkia-sitepu.vercel.app ↗", R, base + 72, { fill: t.accent, spacing: 
   return svg(W, H, t, body);
 }
 
-/* ---------- Data (dari src/data/projects.mjs porto) ---------- */
+/* ---------- Isi ---------- */
+const SITE = "https://hizkia-sitepu.vercel.app/";
+const panels = {
+  about: { title: "HI, I'M HIZKIA", text: "I study software engineering at IPB Vocational School in Bogor. I design interfaces, then build them.", holo: "logo", seed: 5 },
+  work: { title: "MY WORK", holo: "lawang", seed: 3, link: SITE },
+  contact: { title: "CONTACT ME", holo: "mail", scale: 0.9, seed: 9 },
+};
 const projects = [
-  {
-    id: "01",
-    title: "SADAR EDU",
-    category: "WebGIS / Decision Support",
-    color: "#234e4d",
-    year: "Sep – Dec 2026",
-    role: "Project Manager, Full-Stack GIS",
-    stack: ["React", "Mapbox GL JS", "deck.gl", "Express.js", "PostGIS", "Gemini AI"],
-    insight: "Analisis spasial MCDA 7 indikator pada 918 SMP di 46 kecamatan memetakan kekurangan 46.866 kursi dan 1.740 ruang kelas rusak.",
-    link: "https://sadar-edu.vercel.app/",
-  },
-  {
-    id: "03",
-    title: "BUNGKOK",
-    category: "Computer Vision / Web App",
-    color: "#4ca4d8",
-    year: "Oct – Dec 2026",
-    role: "Machine Learning, Full-Stack",
-    stack: ["React", "TypeScript", "FastAPI", "MediaPipe 3D", "TensorFlow", "WebRTC"],
-    insight: "Kalibrasi personal 5 detik dan filter EMA mencapai akurasi subject-independent 98,10% dengan inferensi stabil ~35 FPS tanpa GPU khusus.",
-    link: "https://bungkok-posture.vercel.app/",
-  },
-  {
-    id: "04",
-    title: "AKSESKOTA",
-    category: "Inclusive Navigation / TIC 9.0",
-    color: "#0e5e6f",
-    year: "Jul – Aug 2026",
-    role: "Team Lead, Full-Stack",
-    stack: ["Next.js", "Express.js", "TypeScript", "Prisma", "MySQL", "Mapbox GL JS"],
-    insight: "Rute 3 lapis bagi 5 profil mobilitas dan 460 destinasi inklusif di Bogor membawa tim meraih Juara Harapan 1 Web Development TIC 9.0.",
-    link: "https://akseskota.vercel.app/",
-  },
-  {
-    id: "02",
-    title: "GKI PAKUWON",
-    category: "Church Portal / Web System",
-    color: "#163268",
-    year: "Feb – Jul 2026",
-    role: "Full-Stack, UI/UX Designer",
-    stack: ["Laravel 13", "PHP 8.4", "Tailwind CSS", "Alpine.js", "MySQL", "DomPDF"],
-    insight: "11 modul operasional disatukan dalam satu sistem tervalidasi 12 skenario Black Box dan penguatan keamanan OWASP ZAP sebelum rilis produksi.",
-    link: "https://gkipakuwon.nue.dom.my.id/",
-  },
+  { id: "sadar", title: "SADAR EDU", line: "Maps where Bogor needs schools", holo: "sadar", link: "https://sadar-edu.vercel.app/" },
+  { id: "bungkok", title: "BUNGKOK", line: "Catches bad posture by webcam", holo: "bungkok", link: "https://bungkok-posture.vercel.app/" },
+  { id: "akses", title: "AKSESKOTA", line: "Accessible routes through Bogor", holo: "akses", link: "https://akseskota.vercel.app/" },
+  { id: "gki", title: "GKI PAKUWON", line: "A church run from one website", holo: "gki", link: "https://gkipakuwon.nue.dom.my.id/" },
 ];
-
-const stackGroups = [
-  {
-    label: "3D & MOTION",
-    items: [
-      { name: "Three.js", si: "threedotjs" },
-      { name: "R3F", mark: "R3F" },
-      { name: "GSAP", si: "gsap" },
-      { name: "Lenis", mark: "LE" },
-      { name: "Blender", si: "blender" },
-      { name: "Remotion", mark: "RM" },
-    ],
-  },
-  {
-    label: "VISION & ML",
-    items: [
-      { name: "MediaPipe", si: "mediapipe" },
-      { name: "TensorFlow", si: "tensorflow" },
-      { name: "OpenCV", si: "opencv" },
-      { name: "FastAPI", si: "fastapi" },
-      { name: "Flask", si: "flask" },
-      { name: "WebRTC", si: "webrtc" },
-    ],
-  },
-  {
-    label: "WEBGIS",
-    items: [
-      { name: "Mapbox GL", si: "mapbox" },
-      { name: "deck.gl", mark: "DK" },
-      { name: "Leaflet", si: "leaflet" },
-      { name: "PostGIS", mark: "PG" },
-      { name: "Express", si: "express" },
-      { name: "Zustand", mark: "ZU" },
-    ],
-  },
-  {
-    label: "WEB & DESIGN",
-    items: [
-      { name: "Next.js", si: "nextdotjs" },
-      { name: "React", si: "react" },
-      { name: "TypeScript", si: "typescript" },
-      { name: "Laravel", si: "laravel" },
-      { name: "Tailwind", si: "tailwindcss" },
-      { name: "Figma", si: "figma" },
-    ],
-  },
-];
-
-// LinkedIn menarik logonya dari Simple Icons, jadi pakai monogram "IN".
-const channels = [
-  { index: "01", label: "WEBSITE", mark: { lucide: "globe" } },
-  { index: "02", label: "EMAIL", mark: { lucide: "mail" } },
-  { index: "03", label: "LINKEDIN", mark: { mark: "IN" } },
-  { index: "04", label: "INSTAGRAM", mark: { si: "instagram" } },
+const doors = [
+  { id: "website", label: "Website", holo: "website", link: SITE },
+  { id: "email", label: "Email", holo: "email", link: "mailto:hizkiadustin471@gmail.com" },
+  { id: "linkedin", label: "LinkedIn", holo: "linkedin", link: "https://www.linkedin.com/in/hizkia-dustin-sitepu-b77501312/" },
+  { id: "instagram", label: "Instagram", holo: "instagram", link: "https://www.instagram.com/hizkia_dst/" },
 ];
 
 /* ---------- Tulis file ---------- */
 // Folder bervers: GitHub menyimpan cache gambar per path, jadi path baru memaksa gambar baru tampil.
-const ASSET_DIR = "assets/room";
+const ASSET_DIR = "assets/holo";
 mkdirSync(ASSET_DIR, { recursive: true });
-for (const [mode, t] of Object.entries(THEMES)) {
-  const out = (name, content) => writeFileSync(`${ASSET_DIR}/${name}-${mode}.svg`, content);
-  out("header", header(t));
-  out("work", sectionHead(t, { marker: "01 / WORK — EXHIBITS", word: "SELECTED", tail: "work.", note: "4 of 7 exhibits, full catalog on the site", seed: 3 }));
-  for (const p of projects) out(`exhibit-${p.id}`, exhibit(t, p, Number(p.id) * 13));
-  out("stack", toolkit(t, stackGroups));
-  out("contact", sectionHead(t, { marker: "03 / CONTACT — CHANNELS", word: "CONTACT", tail: "me.", note: "Usually replies fast", seed: 9 }));
-  for (const c of channels) out(`link-${c.index}`, channel(t, c));
-}
+for (const [mode, t] of Object.entries(THEMES))
+  for (const m of [false, true]) {
+    const out = (name, content) => writeFileSync(`${ASSET_DIR}/${name}${m ? "-m" : ""}-${mode}.svg`, content);
+    out("hero", hero(t, m));
+    for (const [name, p] of Object.entries(panels)) out(name, panel(t, m, p));
+    projects.forEach((p, i) => out(p.id, exhibit(t, m, p, i)));
+    doors.forEach((c, i) => out(`to-${c.id}`, door(t, m, c, i)));
+  }
+
+const picture = (name, alt, size = "100%") => {
+  const file = (variant) => `${ASSET_DIR}/${name}${variant}.svg`;
+  const phone = "(max-width: 767px)", dark = "(prefers-color-scheme: dark)";
+  return `<picture><source media="${phone} and ${dark}" srcset="${file("-m-dark")}"><source media="${phone}" srcset="${file("-m-light")}"><source media="${dark}" srcset="${file("-dark")}"><img align="top" src="${file("-light")}" width="${size}" alt="${alt}"></picture>`;
+};
+const go = (link, inner) => `<a href="${link}">${inner}</a>`;
+const row = (...items) => `<p>${items.join("")}</p>`; // tanpa spasi di antara gambar, supaya lebarnya pas
+const project = (p) => go(p.link, picture(p.id, `${p.title}: ${p.line}. Built with ${STACKS[p.id].map(([name]) => name).join(", ")}`, "50%"));
+const NIGHTLY = "https://raw.githubusercontent.com/Hizkia-Dustin/Hizkia-Dustin/output/snake";
+writeFileSync("README.md", `<!-- Dibuat oleh node scripts/build.mjs -->
+
+${[
+  row(go(SITE, picture("hero", "Hizkia Dustin Sitepu, Front-End Developer and UI/UX Designer. Visit the portfolio"))),
+  row(go(SITE, picture("about", `Hi, I'm Hizkia. ${panels.about.text}`))),
+  row(go(SITE, picture("work", "My work"))),
+  row(...projects.slice(0, 2).map(project)),
+  row(...projects.slice(2).map(project)),
+  row(`<picture><source media="(prefers-color-scheme: dark)" srcset="${NIGHTLY}-dark.svg"><img align="top" src="${NIGHTLY}-light.svg" width="100%" alt="Contribution graph being eaten by a snake"></picture>`),
+  row(go("mailto:hizkiadustin471@gmail.com", picture("contact", "Contact me"))),
+  row(...doors.map((c) => go(c.link, picture(`to-${c.id}`, c.label, "25%")))),
+].join("\n\n")}
+`);
+
 mkdirSync("brand", { recursive: true });
 for (const [mode, t] of Object.entries(THEMES)) writeFileSync(`brand/linkedin-banner-${mode}.svg`, linkedinBanner(t));
 console.log("assets written");

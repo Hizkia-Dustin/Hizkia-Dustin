@@ -1,42 +1,17 @@
-<a href="https://hizkia-sitepu.vercel.app/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/room/header-dark.svg">
-    <img src="assets/room/header-light.svg" width="100%" alt="Hizkia Dustin Sitepu, creative developer building web 3D, computer vision, WebGIS and motion pieces. Visit the portfolio at hizkia-sitepu.vercel.app">
-  </picture>
-</a>
+<!-- Dibuat oleh node scripts/build.mjs -->
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/room/work-dark.svg">
-  <img src="assets/room/work-light.svg" width="100%" alt="Selected work">
-</picture>
+<p><a href="https://hizkia-sitepu.vercel.app/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/hero-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/hero-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/hero-dark.svg"><img align="top" src="assets/holo/hero-light.svg" width="100%" alt="Hizkia Dustin Sitepu, Front-End Developer and UI/UX Designer. Visit the portfolio"></picture></a></p>
 
-<p>
-  <a href="https://sadar-edu.vercel.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/exhibit-01-dark.svg"><img src="assets/room/exhibit-01-light.svg" width="49%" alt="SADAR EDU, WebGIS and decision support for SMP access in Bogor"></picture></a>
-  <a href="https://bungkok-posture.vercel.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/exhibit-03-dark.svg"><img src="assets/room/exhibit-03-light.svg" width="49%" alt="BUNGKOK, real-time posture monitor with MediaPipe and dual-camera WebRTC"></picture></a>
-</p>
-<p>
-  <a href="https://akseskota.vercel.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/exhibit-04-dark.svg"><img src="assets/room/exhibit-04-light.svg" width="49%" alt="AKSESKOTA, inclusive pedestrian navigation for Bogor"></picture></a>
-  <a href="https://gkipakuwon.nue.dom.my.id/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/exhibit-02-dark.svg"><img src="assets/room/exhibit-02-light.svg" width="49%" alt="GKI PAKUWON, church portal and administration system"></picture></a>
-</p>
+<p><a href="https://hizkia-sitepu.vercel.app/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/about-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/about-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/about-dark.svg"><img align="top" src="assets/holo/about-light.svg" width="100%" alt="Hi, I'm Hizkia. I study software engineering at IPB Vocational School in Bogor. I design interfaces, then build them."></picture></a></p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/room/stack-dark.svg">
-  <img src="assets/room/stack-light.svg" width="100%" alt="Stack and tools: Three.js, React Three Fiber, GSAP, Lenis, Blender, Remotion, MediaPipe, TensorFlow, OpenCV, FastAPI, Flask, WebRTC, Mapbox GL, deck.gl, Leaflet, PostGIS, Express, Zustand, Next.js, React, TypeScript, Laravel, Tailwind CSS, Figma">
-</picture>
+<p><a href="https://hizkia-sitepu.vercel.app/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/work-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/work-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/work-dark.svg"><img align="top" src="assets/holo/work-light.svg" width="100%" alt="My work"></picture></a></p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hizkia-Dustin/Hizkia-Dustin/output/snake-dark.svg">
-  <img src="https://raw.githubusercontent.com/Hizkia-Dustin/Hizkia-Dustin/output/snake-light.svg" width="100%" alt="Contribution graph being eaten by a snake">
-</picture>
+<p><a href="https://sadar-edu.vercel.app/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/sadar-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/sadar-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/sadar-dark.svg"><img align="top" src="assets/holo/sadar-light.svg" width="50%" alt="SADAR EDU: Maps where Bogor needs schools. Built with React, Mapbox, Express, PostgreSQL"></picture></a><a href="https://bungkok-posture.vercel.app/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/bungkok-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/bungkok-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/bungkok-dark.svg"><img align="top" src="assets/holo/bungkok-light.svg" width="50%" alt="BUNGKOK: Catches bad posture by webcam. Built with React, TypeScript, FastAPI, MediaPipe"></picture></a></p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/room/contact-dark.svg">
-  <img src="assets/room/contact-light.svg" width="100%" alt="Contact me">
-</picture>
+<p><a href="https://akseskota.vercel.app/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/akses-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/akses-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/akses-dark.svg"><img align="top" src="assets/holo/akses-light.svg" width="50%" alt="AKSESKOTA: Accessible routes through Bogor. Built with Next.js, Mapbox, Express, Prisma"></picture></a><a href="https://gkipakuwon.nue.dom.my.id/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/gki-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/gki-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/gki-dark.svg"><img align="top" src="assets/holo/gki-light.svg" width="50%" alt="GKI PAKUWON: A church run from one website. Built with Laravel, PHP, Tailwind, Alpine.js"></picture></a></p>
 
-<p>
-  <a href="https://hizkia-sitepu.vercel.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-01-dark.svg"><img src="assets/room/link-01-light.svg" width="24%" alt="Website"></picture></a>
-  <a href="mailto:hizkiadustin471@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-02-dark.svg"><img src="assets/room/link-02-light.svg" width="24%" alt="Email"></picture></a>
-  <a href="https://www.linkedin.com/in/hizkia-dustin-sitepu-b77501312/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-03-dark.svg"><img src="assets/room/link-03-light.svg" width="24%" alt="LinkedIn"></picture></a>
-  <a href="https://www.instagram.com/hizkia_dst/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/room/link-04-dark.svg"><img src="assets/room/link-04-light.svg" width="24%" alt="Instagram"></picture></a>
-</p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hizkia-Dustin/Hizkia-Dustin/output/snake-dark.svg"><img align="top" src="https://raw.githubusercontent.com/Hizkia-Dustin/Hizkia-Dustin/output/snake-light.svg" width="100%" alt="Contribution graph being eaten by a snake"></picture></p>
+
+<p><a href="mailto:hizkiadustin471@gmail.com"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/contact-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/contact-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/contact-dark.svg"><img align="top" src="assets/holo/contact-light.svg" width="100%" alt="Contact me"></picture></a></p>
+
+<p><a href="https://hizkia-sitepu.vercel.app/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/to-website-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/to-website-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/to-website-dark.svg"><img align="top" src="assets/holo/to-website-light.svg" width="25%" alt="Website"></picture></a><a href="mailto:hizkiadustin471@gmail.com"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/to-email-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/to-email-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/to-email-dark.svg"><img align="top" src="assets/holo/to-email-light.svg" width="25%" alt="Email"></picture></a><a href="https://www.linkedin.com/in/hizkia-dustin-sitepu-b77501312/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/to-linkedin-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/to-linkedin-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/to-linkedin-dark.svg"><img align="top" src="assets/holo/to-linkedin-light.svg" width="25%" alt="LinkedIn"></picture></a><a href="https://www.instagram.com/hizkia_dst/"><picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/holo/to-instagram-m-dark.svg"><source media="(max-width: 767px)" srcset="assets/holo/to-instagram-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/holo/to-instagram-dark.svg"><img align="top" src="assets/holo/to-instagram-light.svg" width="25%" alt="Instagram"></picture></a></p>
